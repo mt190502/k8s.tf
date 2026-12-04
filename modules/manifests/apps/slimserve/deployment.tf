@@ -248,7 +248,6 @@ resource "kubernetes_deployment_v1" "this" {
           name = "download-cache"
           empty_dir {
             size_limit = "1024Mi"
-            medium     = "Memory"
           }
         }
       }
