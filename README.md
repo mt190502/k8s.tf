@@ -270,6 +270,7 @@ graph TD
         TS["testing"]
         FALCO["falco"]
         TRIVY["trivy"]
+        THANOS["thanos"]
       end
       subgraph APPS["Apps"]
         ANKI["anki"]
@@ -288,6 +289,7 @@ graph TD
       KPSPRE --> KPS & DESCHED & TRIVY & LH & KYV & RENO & CNPG & CM
       LH & KPS --> LOKI
       KPS --> ALLOY & FALCO
+      KPS --> THANOS
       GOTIFY --> KPS
       CM --> KPS
       CNPG --> GOTIFY

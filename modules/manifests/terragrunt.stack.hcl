@@ -160,6 +160,10 @@ unit "kube_prometheus_stack" {
     )
     secrets = {
       basic_auth = try(local.secrets.manifests.core.kube_prometheus_stack.basic_auth, try(local.secrets.manifests.apps.misc.basic_auth, { username = "", password_hash = "" }))
+      thanos_objstore = {
+        access_key = try(local.secrets.manifests.core.kube_prometheus_stack.thanos_objstore.access_key, "")
+        secret_key = try(local.secrets.manifests.core.kube_prometheus_stack.thanos_objstore.secret_key, "")
+      }
     }
   }
 }
@@ -301,6 +305,15 @@ unit "tests" {
       gateway_name      = try(local.core.tests.config.gateway_name, "")
       gateway_namespace = try(local.core.tests.config.gateway_namespace, "")
     }
+  }
+}
+
+unit "thanos" {
+  source = "./core/thanos"
+  path   = "core/thanos"
+  values = {
+    enabled = try(local.core.thanos.enabled, false)
+    config  = try(local.core.thanos.config, {})
   }
 }
 

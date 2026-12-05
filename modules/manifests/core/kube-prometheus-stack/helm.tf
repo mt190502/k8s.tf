@@ -261,9 +261,28 @@ resource "helm_release" "this" {
       }
     }
     prometheus = {
+      thanosService        = var.config.thanos_sidecar ? { enabled = true } : null
+      thanosServiceMonitor = var.config.thanos_sidecar ? { enabled = true } : null
       prometheusSpec = {
         retention     = var.config.prometheus_retention
         retentionSize = var.config.prometheus_retention_size
+        thanos = var.config.thanos_sidecar ? {
+          resources = {
+            requests = {
+              cpu    = "100m"
+              memory = "128Mi"
+            }
+            limits = {
+              memory = "512Mi"
+            }
+          }
+          objectStorageConfig = {
+            existingSecret = {
+              name = kubernetes_secret_v1.thanos_objstore[0].metadata[0].name
+              key  = "objstore.yml"
+            }
+          }
+        } : null
         storageSpec = {
           volumeClaimTemplate = {
             metadata = {
@@ -329,6 +348,11 @@ resource "helm_release" "this" {
           loki           = { gnetId = 14055, revision = 5, datasource = "Loki", }
           longhorn       = { gnetId = 13032, revision = 6, datasource = "Prometheus", }
           traefik        = { gnetId = 17346, revision = 9, datasource = "Prometheus", }
+        }
+      }
+      sidecar = {
+        datasources = {
+          url = "http://thanos-query.${kubernetes_namespace_v1.this.metadata[0].name}.svc:9090"
         }
       }
       route = {

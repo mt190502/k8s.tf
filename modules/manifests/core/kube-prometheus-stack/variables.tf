@@ -20,6 +20,9 @@
 #      prometheus_storage_size   --- Prometheus TSDB PVC size                                       #
 #      prometheus_node           --- Preferred node hostname for the Prometheus pod (soft)          #
 #      storage_size              --- Volume size for Grafana                                        #
+#      thanos_bucket            --- Bucket for Thanos sidecar blocks (S3-compatible)                #
+#      thanos_endpoint          --- Bucket endpoint host:port (plain HTTP via insecure)             #
+#      thanos_sidecar           --- Enable the Prometheus thanos sidecar (requires core/thanos)     #
 ## =============================================================================================== ##
 variable "enabled" {
   description = "Enable this module"
@@ -46,6 +49,9 @@ variable "config" {
     prometheus_retention_size = optional(string, "6GB")
     prometheus_storage_size   = optional(string, "8Gi")
     storage_size              = optional(string, "1Gi")
+    thanos_bucket             = optional(string, "thanos")
+    thanos_endpoint           = optional(string)
+    thanos_sidecar            = optional(bool, false)
   })
   default = {}
 }
