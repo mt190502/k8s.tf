@@ -59,6 +59,8 @@ resource "kubernetes_config_map_v1" "repo_config" {
                   echo "ERROR: $STACK_BASE not found after stack generate"
                   exit 1
                 fi
+                find .terragrunt-stack -type d \( -name '.terragrunt-cache' -o -name '.terraform' \) -prune -exec rm -rf {} +
+                find .terragrunt-stack -type f -name '.terraform.lock.hcl' -delete
                 {
                   echo 'version: 3'
                   echo 'automerge: true'
