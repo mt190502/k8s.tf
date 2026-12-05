@@ -74,7 +74,7 @@ resource "kubernetes_cron_job_v1" "retention" {
             }
             container {
               name    = "retention"
-              image   = "alpine/sqlite:3.53.4"
+              image   = "alpine/sqlite:3.54.1"
               command = ["/bin/sh", "-c"]
               args = [
                 "exec /scripts/retention.sh"
