@@ -78,9 +78,9 @@ resource "helm_release" "this" {
     { name = "prometheus.prometheusSpec.externalUrl", value = "http://kube-prometheus-stack-prometheus.${kubernetes_namespace_v1.this.metadata[0].name}.svc.cluster.local:9090", },
     { name = "prometheus.prometheusSpec.logFormat", value = "json", },
     { name = "prometheus.prometheusSpec.podMonitorSelectorNilUsesHelmValues", value = false, },
-    { name = "prometheus.prometheusSpec.resources.limits.memory", value = "2Gi", },
-    { name = "prometheus.prometheusSpec.resources.requests.cpu", value = "250m", },
-    { name = "prometheus.prometheusSpec.resources.requests.memory", value = "500Mi", },
+    { name = "prometheus.prometheusSpec.resources.limits.memory", value = "3Gi", },
+    { name = "prometheus.prometheusSpec.resources.requests.cpu", value = "500m", },
+    { name = "prometheus.prometheusSpec.resources.requests.memory", value = "768Mi", },
     { name = "prometheus.prometheusSpec.ruleSelectorNilUsesHelmValues", value = false, },
     { name = "prometheus.prometheusSpec.serviceMonitorSelectorNilUsesHelmValues", value = false, },
     { name = "prometheus.route.main.apiVersion", value = "gateway.networking.k8s.io/v1", },
@@ -347,6 +347,7 @@ resource "helm_release" "this" {
           cloudnative_pg = { gnetId = 20417, revision = 4, datasource = "Prometheus", }
           loki           = { gnetId = 14055, revision = 5, datasource = "Loki", }
           longhorn       = { gnetId = 13032, revision = 6, datasource = "Prometheus", }
+          node_exporter  = { gnetId = 1860, revision = 46, datasource = "Prometheus", }
           traefik        = { gnetId = 17346, revision = 9, datasource = "Prometheus", }
         }
       }
