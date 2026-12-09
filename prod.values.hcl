@@ -131,9 +131,9 @@ locals {
     ## --------------------------------------------------------------------------------------------- ##
     versions = {
       # renovate: datasource=github-releases depName=siderolabs/talos
-      talos = "v1.14.7"
+      talos = "v1.14.8"
       # renovate: datasource=github-releases depName=siderolabs/kubelet
-      kubernetes = "v1.37.3"
+      kubernetes = "v1.37.4"
       # renovate: datasource=github-releases depName=cilium/cilium
       cilium = "1.20.5"
       # renovate: datasource=github-releases depName=kubernetes-sigs/metrics-server
