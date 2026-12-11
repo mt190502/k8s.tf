@@ -132,10 +132,6 @@ resource "kubernetes_cron_job_v1" "this" {
                 value = "/tmp/renovate/cache"
               }
               env {
-                name  = "RENOVATE_EXIT_CODE_FOR_ERRORS"
-                value = "true"
-              }
-              env {
                 name  = "RENOVATE_TMP_DIR"
                 value = "/renovate-tmp"
               }
