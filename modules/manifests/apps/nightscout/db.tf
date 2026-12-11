@@ -28,6 +28,9 @@ locals {
       type                        = "ReplicaSet"
       version                     = "8.0.0"
       featureCompatibilityVersion = "8.0"
+      additionalMongodConfig = {
+        diagnosticDataCollectionEnabled = false
+      }
       security = {
         authentication = {
           modes = ["SCRAM"]
