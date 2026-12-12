@@ -5,7 +5,7 @@ resource "helm_release" "this" {
   name            = "loki"
   repository      = "https://grafana-community.github.io/helm-charts"
   chart           = "loki"
-  version         = "21.6.6"
+  version         = "22.0.1"
   namespace       = var.config.kps_namespace
   upgrade_install = true
   set = [
