@@ -5,7 +5,7 @@ resource "helm_release" "this" {
   name            = "trivy-operator"
   repository      = "https://aquasecurity.github.io/helm-charts"
   chart           = "trivy-operator"
-  version         = "0.38.1"
+  version         = "0.39.0"
   namespace       = kubernetes_namespace_v1.this.metadata[0].name
   upgrade_install = true
   set = [
