@@ -12,7 +12,7 @@ resource "helm_release" "this" {
   name            = "thanos"
   repository      = "https://thanos-community.github.io/helm-charts"
   chart           = "thanos"
-  version         = "0.54.1"
+  version         = "0.55.0"
   namespace       = var.config.monitoring_namespace
   upgrade_install = true
 
