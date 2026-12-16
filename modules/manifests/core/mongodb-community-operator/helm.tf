@@ -10,6 +10,10 @@ resource "helm_release" "this" {
   upgrade_install = true
   set = [
     {
+      name  = "operator.resources.requests.cpu"
+      value = "50m"
+    },
+    {
       name  = "operator.watchNamespace"
       value = "*"
     }
