@@ -415,7 +415,7 @@ locals {
               cpu    = "50m"
               memory = "112Mi"
             }
-            storage_size = "1Gi"
+            storage_size = "2Gi"
           }
           resources = {
             limits = {
