@@ -6,6 +6,11 @@
 #  Nightly snapshots are kept for one day only (retain = 2 = tonight plus yesterday):             #
 #  database WAL churn pinned ~35 Gi per worker in the 3-nightly chain, and the offsite            #
 #  monthly-backup (retain = 12) remains the disaster-recovery copy.                               #
+#  The daily snapshot-delete job (23:30, retain = 2) runs after the nightly snapshot and          #
+#  drops every older snapshot, mainly the one each monthly backup leaves on the volume: kept      #
+#  until the next backup, it pinned up to 1.5 GB of overwritten WAL/journal blocks per volume     #
+#  by month end. The backup itself stays offsite; only the local delta base of the next           #
+#  monthly backup is lost, and for one day after it the chain is monthly + tonight.               #
 #  Volumes labelled into the "trim" group (cache-like PVCs without snapshots: Prometheus TSDB,    #
 #  Loki, trivy server) get a filesystem trim every six hours (03/09/15/21 UTC), scheduled         #
 #  at :12 to stay clear of the :00-aligned attach window of the renovate runs, that               #
@@ -57,6 +62,30 @@ resource "kubernetes_manifest" "recurring_backup" {
       cron        = "0 0 1 * *"
       task        = "backup"
       retain      = 12
+      concurrency = 1
+      groups      = ["default"]
+      labels = {
+        "longhorn.io/recurring-job" = "true"
+        "srv.mtaha.dev/automated"   = "true"
+        "srv.mtaha.dev/terraform"   = "true"
+      }
+    }
+  }
+}
+
+resource "kubernetes_manifest" "recurring_snapshot_delete" {
+  manifest = {
+    apiVersion = "longhorn.io/v1beta2"
+    kind       = "RecurringJob"
+    metadata = {
+      name      = "daily-snapshot-delete"
+      namespace = "longhorn-system"
+    }
+    spec = {
+      name        = "daily-snapshot-delete"
+      cron        = "30 23 * * *"
+      task        = "snapshot-delete"
+      retain      = 2
       concurrency = 1
       groups      = ["default"]
       labels = {
