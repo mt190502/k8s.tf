@@ -28,8 +28,12 @@ locals {
       type                        = "ReplicaSet"
       version                     = "8.0.0"
       featureCompatibilityVersion = "8.0"
+      # diagnosticDataCollectionEnabled is a setParameter, not a top-level mongod option:
+      # at the top level mongod refuses to start ("Unrecognized option").
       additionalMongodConfig = {
-        diagnosticDataCollectionEnabled = false
+        setParameter = {
+          diagnosticDataCollectionEnabled = false
+        }
       }
       security = {
         authentication = {
