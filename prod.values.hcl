@@ -133,13 +133,13 @@ locals {
       # renovate: datasource=github-releases depName=siderolabs/talos
       talos = "v1.14.8"
       # renovate: datasource=github-releases depName=siderolabs/kubelet
-      kubernetes = "v1.37.4"
+      kubernetes = "v1.38.0"
       # renovate: datasource=github-releases depName=cilium/cilium
-      cilium = "1.20.5"
+      cilium = "1.20.6"
       # renovate: datasource=github-releases depName=kubernetes-sigs/metrics-server
-      metrics_server = "v0.9.1"
+      metrics_server = "v0.9.2"
       # renovate: datasource=github-releases depName=kubernetes-sigs/gateway-api
-      gateway_api = "v1.7.0"
+      gateway_api = "v1.7.1"
       # renovate: datasource=github-releases depName=kubernetes-csi/external-snapshotter
       external_snapshotter = "v8.7.1"
     }
