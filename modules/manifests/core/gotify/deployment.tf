@@ -196,7 +196,7 @@ resource "kubernetes_deployment_v1" "bridge" {
       spec {
         container {
           name  = "${each.key}-${var.config.name}-bridge"
-          image = "ghcr.io/druggeri/alertmanager_gotify_bridge:2.3.2"
+          image = "ghcr.io/druggeri/alertmanager_gotify_bridge:2.3.4"
           port {
             container_port = 8080
           }
