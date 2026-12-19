@@ -48,7 +48,7 @@ resource "kubernetes_deployment_v1" "alertmanager_adapters" {
       spec {
         container {
           name              = "alertmanager-gotify-bridge"
-          image             = "ghcr.io/druggeri/alertmanager_gotify_bridge:2.3.2"
+          image             = "ghcr.io/druggeri/alertmanager_gotify_bridge:2.3.4"
           image_pull_policy = "IfNotPresent"
           port {
             name           = "gotify-normal"
@@ -112,7 +112,7 @@ resource "kubernetes_deployment_v1" "alertmanager_adapters" {
         }
         container {
           name              = "alertmanager-info-gotify-bridge"
-          image             = "ghcr.io/druggeri/alertmanager_gotify_bridge:2.3.2"
+          image             = "ghcr.io/druggeri/alertmanager_gotify_bridge:2.3.4"
           image_pull_policy = "IfNotPresent"
           port {
             name           = "gotify-info"
