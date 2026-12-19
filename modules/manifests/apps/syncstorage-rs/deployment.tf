@@ -44,7 +44,7 @@ resource "kubernetes_deployment_v1" "this" {
         }
         container {
           name  = var.config.name
-          image = "ghcr.io/mozilla-services/syncstorage-rs/syncserver-postgres:0.25.2"
+          image = "ghcr.io/mozilla-services/syncstorage-rs/syncserver-postgres:0.26.0"
           port {
             container_port = var.config.port
           }
