@@ -3,13 +3,13 @@
 ## ============================================================================================= ##
 locals {
   # renovate: datasource=github-releases depName=kubernetes/kubernetes
-  kubectl_version = "v1.37.4"
+  kubectl_version = "v1.38.0"
 
   # renovate: datasource=github-releases depName=jqlang/jq
   jq_version = "1.8.1"
 
   # renovate: datasource=github-releases depName=opentofu/opentofu
-  opentofu_version = "1.13.11"
+  opentofu_version = "1.13.12"
 
   # renovate: datasource=github-releases depName=getsops/sops
   sops_version = "3.13.3"
