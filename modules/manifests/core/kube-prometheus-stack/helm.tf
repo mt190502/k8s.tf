@@ -121,8 +121,12 @@ resource "helm_release" "this" {
     { name = "prometheus-node-exporter.resources.limits.memory", value = "32Mi", },
     { name = "prometheus-node-exporter.resources.requests.cpu", value = "10m", },
     { name = "prometheus-node-exporter.resources.requests.memory", value = "16Mi", },
+    { name = "vlagent.enabled", value = "true", },
+    { name = "vlagent.spec.resources.limits.memory", value = "512Mi", },
+    { name = "vlagent.spec.resources.requests.cpu", value = "50m", },
+    { name = "vlagent.spec.resources.requests.memory", value = "128Mi", },
     { name = "vlsingle.enabled", value = "true", },
-    { name = "vlsingle.spec.resources.limits.memory", value = "512Mi", },
+    { name = "vlsingle.spec.resources.limits.memory", value = "1Gi", },
     { name = "vlsingle.spec.resources.requests.cpu", value = "50m", },
     { name = "vlsingle.spec.resources.requests.memory", value = "128Mi", },
     { name = "vlsingle.spec.retentionPeriod", value = var.config.vlsingle_retention, },
@@ -388,7 +392,7 @@ resource "helm_release" "this" {
               {
                 alert = "LokiErrorLog"
                 expr  = <<-EOT
-                namespace:~".+"
+                kubernetes.pod_namespace:~".+"
                 (
                   level:~"(?i)(error|fatal|panic)"
                   OR _msg:~"^[EF][0-9]{4}\\s+[0-9]{2}:[0-9]{2}:[0-9]{2}"
@@ -402,6 +406,7 @@ resource "helm_release" "this" {
                   OR msg:~"(?i)query_hash=|timestamp too old|Handler timeout|context canceled|Post-timeout activity|Unhandled Error|write a (fallback )?JSON response|apiserver received an error"
                   OR message:~"(?i)query_hash=|timestamp too old|Handler timeout|context canceled|Post-timeout activity|Unhandled Error|write a (fallback )?JSON response|apiserver received an error"
                 )
+                | copy kubernetes.pod_namespace as namespace, kubernetes.pod_name as pod, kubernetes.container_name as container
                 | stats by (namespace, pod, container) count() as error_logs
                 | filter error_logs:>20
                 EOT
@@ -584,6 +589,17 @@ resource "helm_release" "this" {
         limits = {
           memory = "128Mi"
         }
+      }
+    }
+    vlagent = {
+      spec = {
+        tolerations = [
+          {
+            key      = "node-role.kubernetes.io/control-plane"
+            operator = "Exists"
+            effect   = "NoSchedule"
+          },
+        ]
       }
     }
     vlsingle = {
