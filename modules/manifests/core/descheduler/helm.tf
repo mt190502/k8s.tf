@@ -15,6 +15,7 @@ resource "helm_release" "this" {
     { name = "kind", value = "Deployment", },
     { name = "leaderElection.enabled", value = "true", },
     { name = "replicas", value = var.config.replicas, },
+    { name = "service.enabled", value = "true", },
     { name = "serviceMonitor.enabled", value = "true", }
   ]
   values = [yamlencode({
