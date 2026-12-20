@@ -17,6 +17,8 @@
 #      storage_size              --- Volume size for Grafana                                        #
 #      vmsingle_retention        --- Maximum time to retain VMSingle metrics                        #
 #      vmsingle_storage_size     --- VMSingle TSDB PVC size                                         #
+#      vlsingle_retention        --- Maximum time to retain VLSingle logs                           #
+#      vlsingle_storage_size     --- VLSingle log storage PVC size                                  #
 ## =============================================================================================== ##
 variable "enabled" {
   description = "Enable this module"
@@ -41,6 +43,8 @@ variable "config" {
     storage_size             = optional(string, "1Gi")
     vmsingle_retention       = optional(string, "7d")
     vmsingle_storage_size    = optional(string, "5Gi")
+    vlsingle_retention       = optional(string, "30d")
+    vlsingle_storage_size    = optional(string, "2Gi")
   })
   default = {}
 }

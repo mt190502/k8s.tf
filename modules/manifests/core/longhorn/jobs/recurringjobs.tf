@@ -11,9 +11,9 @@
 #  until the next backup, it pinned up to 1.5 GB of overwritten WAL/journal blocks per volume     #
 #  by month end. The backup itself stays offsite; only the local delta base of the next           #
 #  monthly backup is lost, and for one day after it the chain is monthly + tonight.               #
-#  Volumes labelled into the "trim" group (cache-like PVCs without snapshots: VMSingle,           #
-#  Loki, trivy server) get a filesystem trim every six hours (03/09/15/21 UTC), scheduled         #
-#  at :12 to stay clear of the :00-aligned attach window of the renovate runs, that               #
+#  Volumes labelled into the "trim" group (cache-like PVCs without snapshots: VMSingle,       #
+#  VictoriaLogs, trivy server) get a filesystem trim every six hours (03/09/15/21 UTC),           #
+#  scheduled at :12 to stay clear of the :00-aligned attach window of the renovate runs, that     #
 #  releases blocks of deleted files. Without it such a volume grows to its full provisioned       #
 #  size on every replica node: the former Prometheus TSDB rewrote about 0.2 GB/h, so a daily or   #
 #  weekly trim does not bound it.                                                                 #

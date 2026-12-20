@@ -533,6 +533,8 @@ locals {
           gotify_enabled        = true
           hostname              = "dash"
           storage_size          = "1Gi"
+          vlsingle_retention    = "30d"
+          vlsingle_storage_size = "2Gi"
           vmsingle_retention    = "7d"
           vmsingle_storage_size = "5Gi"
         }

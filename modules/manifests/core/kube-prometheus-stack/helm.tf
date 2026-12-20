@@ -41,6 +41,9 @@ locals {
   # renovate: datasource=github-tags depName=VictoriaMetrics/VictoriaMetrics
   vm_ref = "v1.158.0"
 
+  # renovate: datasource=github-tags depName=VictoriaMetrics/VictoriaLogs
+  vl_ref = "v1.56.0"
+
   # renovate: datasource=github-tags depName=VictoriaMetrics/operator
   vm_operator_ref = "v0.76.0"
 
@@ -107,6 +110,9 @@ resource "helm_release" "this" {
     { name = "grafana.sidecar.resources.requests.cpu", value = "10m", },
     { name = "grafana.sidecar.resources.requests.memory", value = "96Mi", },
     { name = "grafana.testFramework.enabled", value = "false", },
+    { name = "internal.vmauth.spec.resources.limits.memory", value = "128Mi", },
+    { name = "internal.vmauth.spec.resources.requests.cpu", value = "10m", },
+    { name = "internal.vmauth.spec.resources.requests.memory", value = "32Mi", },
     { name = "kube-state-metrics.resources.limits.memory", value = "256Mi", },
     { name = "kube-state-metrics.resources.requests.cpu", value = "10m", },
     { name = "kube-state-metrics.resources.requests.memory", value = "64Mi", },
@@ -115,6 +121,13 @@ resource "helm_release" "this" {
     { name = "prometheus-node-exporter.resources.limits.memory", value = "32Mi", },
     { name = "prometheus-node-exporter.resources.requests.cpu", value = "10m", },
     { name = "prometheus-node-exporter.resources.requests.memory", value = "16Mi", },
+    { name = "vlsingle.enabled", value = "true", },
+    { name = "vlsingle.spec.resources.limits.memory", value = "512Mi", },
+    { name = "vlsingle.spec.resources.requests.cpu", value = "50m", },
+    { name = "vlsingle.spec.resources.requests.memory", value = "128Mi", },
+    { name = "vlsingle.spec.retentionPeriod", value = var.config.vlsingle_retention, },
+    { name = "vlsingle.spec.storage.resources.requests.storage", value = var.config.vlsingle_storage_size, },
+    { name = "vlsingle.spec.storage.storageClassName", value = "longhorn", },
     { name = "vmagent.spec.resources.limits.memory", value = "1Gi", },
     { name = "vmagent.spec.resources.requests.cpu", value = "200m", },
     { name = "vmagent.spec.resources.requests.memory", value = "256Mi", },
@@ -239,9 +252,7 @@ resource "helm_release" "this" {
       sources = {
         etcd           = { enabled = false }
         vmcluster      = { enabled = false }
-        vlhealth       = { enabled = false }
         vlagent        = { enabled = false }
-        victorialogs   = { enabled = false }
         victoriatraces = { enabled = false }
         vthealth       = { enabled = false }
         alertmanager = {
@@ -258,6 +269,12 @@ resource "helm_release" "this" {
         }
         node-exporter = {
           url = "https://raw.githubusercontent.com/prometheus-operator/kube-prometheus/${local.kube_prometheus_ref}/manifests/nodeExporter-prometheusRule.yaml"
+        }
+        vlhealth = {
+          url = "https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/${local.vl_ref}/deployment/docker/rules/alerts-health.yml"
+        }
+        victorialogs = {
+          url = "https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/${local.vl_ref}/deployment/docker/rules/alerts-vlogs.yml"
         }
         vmhealth = {
           url = "https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/${local.vm_ref}/deployment/docker/rules/alerts-health.yml"
@@ -282,11 +299,13 @@ resource "helm_release" "this" {
         victoriatraces-cluster        = { enabled = false }
         victoriatraces-single-node    = { enabled = false }
         victorialogs-cluster          = { enabled = false }
-        victorialogs-single-node      = { enabled = false }
         victorialogs-vlagent          = { enabled = false }
         victoriametrics-cluster       = { enabled = false }
         victoriametrics-backupmanager = { enabled = false }
         kubernetes-system-coredns     = { enabled = false }
+        victorialogs-single-node = {
+          url = "https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/${local.vl_ref}/dashboards/victorialogs.json"
+        }
         victoriametrics-single-node = {
           url = "https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/${local.vm_ref}/dashboards/victoriametrics.json"
         }
@@ -346,21 +365,72 @@ resource "helm_release" "this" {
           },
         ]
       }
-      extra = [
-        {
-          name   = "Loki"
-          type   = "loki"
-          access = "proxy"
-          uid    = "loki"
-          url    = "http://loki-gateway.${local.namespace}.svc.cluster.local"
-        },
-      ]
+      victorialogs = {
+        datasources = [
+          {
+            name   = "VL"
+            type   = "victoriametrics-logs-datasource"
+            access = "proxy"
+            uid    = "victorialogs"
+            plugin = true
+          },
+        ]
+      }
+    }
+    extraRules = {
+      "loki-error-log" = {
+        groups = [
+          {
+            name     = "loki-rules"
+            type     = "vlogs"
+            interval = "5m"
+            rules = [
+              {
+                alert = "LokiErrorLog"
+                expr  = <<-EOT
+                namespace:~".+"
+                (
+                  level:~"(?i)(error|fatal|panic)"
+                  OR _msg:~"^[EF][0-9]{4}\\s+[0-9]{2}:[0-9]{2}:[0-9]{2}"
+                  OR (
+                    _msg:~"(?i)\\b(error|fatal|panic)\\b"
+                    NOT _msg:~"^[EFIW][0-9]{4}\\s+[0-9]{2}:[0-9]{2}:[0-9]{2}"
+                  )
+                )
+                NOT (
+                  _msg:~"(?i)query_hash=|timestamp too old|Handler timeout|context canceled|Post-timeout activity|Unhandled Error|write a (fallback )?JSON response|apiserver received an error"
+                  OR msg:~"(?i)query_hash=|timestamp too old|Handler timeout|context canceled|Post-timeout activity|Unhandled Error|write a (fallback )?JSON response|apiserver received an error"
+                  OR message:~"(?i)query_hash=|timestamp too old|Handler timeout|context canceled|Post-timeout activity|Unhandled Error|write a (fallback )?JSON response|apiserver received an error"
+                )
+                | stats by (namespace, pod, container) count() as error_logs
+                | filter error_logs:>20
+                EOT
+                for   = "5m"
+                labels = {
+                  severity = "warning"
+                }
+                annotations = {
+                  summary     = "Error log in {{ index .Labels \"namespace\" }}/{{ index .Labels \"pod\" }}"
+                  description = "{{ $value }} error lines in the last 5 minutes on {{ index .Labels \"pod\" }}/{{ index .Labels \"container\" }} ({{ index .Labels \"namespace\" }})"
+                }
+              },
+            ]
+          },
+        ]
+      }
     }
     grafana = {
+      plugins = [
+        "victoriametrics-logs-datasource",
+      ]
       datasources = {
         "00-delete-datasources.yaml" = {
           apiVersion = 1
           deleteDatasources = [
+            {
+              name  = "Loki"
+              orgId = 1
+            },
             {
               name  = "Prometheus"
               orgId = 1
@@ -390,7 +460,6 @@ resource "helm_release" "this" {
         gnet = {
           atlantis     = { gnetId = 23419, revision = 1, datasource = "VM", }
           cert_manager = { gnetId = 11001, revision = 1, datasource = "VM", }
-          loki         = { gnetId = 14055, revision = 5, datasource = "Loki", }
           longhorn     = { gnetId = 13032, revision = 6, datasource = "VM", }
           traefik      = { gnetId = 17346, revision = 9, datasource = "VM", }
         }
@@ -514,6 +583,18 @@ resource "helm_release" "this" {
         }
         limits = {
           memory = "128Mi"
+        }
+      }
+    }
+    vlsingle = {
+      spec = {
+        retentionMaxDiskSpaceUsageBytes = "1610612736"
+        storageMetadata = {
+          labels = {
+            "recurring-job.longhorn.io/source"                 = "enabled"
+            "recurring-job-group.longhorn.io/no-recurring-job" = "enabled"
+            "recurring-job-group.longhorn.io/trim"             = "enabled"
+          }
         }
       }
     }

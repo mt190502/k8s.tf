@@ -52,8 +52,8 @@ resource "kubernetes_manifest" "prometheus_rule" {
                 component = "alloy"
               }
               annotations = {
-                summary     = "Grafana Alloy repeatedly retries Loki writes"
-                description = "Alloy pod {{ $labels.pod }} had {{ $value | humanize }} Loki write retries in ten minutes."
+                summary     = "Grafana Alloy repeatedly retries VictoriaLogs writes"
+                description = "Alloy pod {{ $labels.pod }} had {{ $value | humanize }} VictoriaLogs write retries in ten minutes."
               }
             }
           ]

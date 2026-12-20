@@ -133,7 +133,7 @@ resource "helm_release" "this" {
 
           loki.write "default" {
             endpoint {
-              url = "http://loki-gateway/loki/api/v1/push"
+              url = "http://vlsingle-vm.${var.config.kps_namespace}.svc.cluster.local:9428/insert/loki/api/v1/push?_stream_fields=namespace,pod,container"
             }
           }
 
