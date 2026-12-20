@@ -393,19 +393,21 @@ resource "helm_release" "this" {
                 alert = "LokiErrorLog"
                 expr  = <<-EOT
                 kubernetes.pod_namespace:~".+"
-                (
-                  level:~"(?i)(error|fatal|panic)"
-                  OR _msg:~"^[EF][0-9]{4}\\s+[0-9]{2}:[0-9]{2}:[0-9]{2}"
-                  OR (
-                    _msg:~"(?i)\\b(error|fatal|panic)\\b"
-                    NOT _msg:~"^[EFIW][0-9]{4}\\s+[0-9]{2}:[0-9]{2}:[0-9]{2}"
+                | unpack_logfmt
+                | filter (
+                    level:~"(?i)(error|fatal|panic)"
+                    OR _msg:~"^[EF][0-9]{4}\\s+[0-9]{2}:[0-9]{2}:[0-9]{2}"
+                    OR (
+                      _msg:~"(?i)\\b(error|fatal|panic)\\b"
+                      NOT _msg:~"^[EFIW][0-9]{4}\\s+[0-9]{2}:[0-9]{2}:[0-9]{2}"
+                      NOT level:~"(?i)(info|warn|debug)"
+                    )
                   )
-                )
-                NOT (
-                  _msg:~"(?i)query_hash=|timestamp too old|Handler timeout|context canceled|Post-timeout activity|Unhandled Error|write a (fallback )?JSON response|apiserver received an error"
-                  OR msg:~"(?i)query_hash=|timestamp too old|Handler timeout|context canceled|Post-timeout activity|Unhandled Error|write a (fallback )?JSON response|apiserver received an error"
-                  OR message:~"(?i)query_hash=|timestamp too old|Handler timeout|context canceled|Post-timeout activity|Unhandled Error|write a (fallback )?JSON response|apiserver received an error"
-                )
+                  and NOT (
+                    _msg:~"(?i)query_hash=|timestamp too old|Handler timeout|context canceled|Post-timeout activity|Unhandled Error|write a (fallback )?JSON response|apiserver received an error"
+                    OR msg:~"(?i)query_hash=|timestamp too old|Handler timeout|context canceled|Post-timeout activity|Unhandled Error|write a (fallback )?JSON response|apiserver received an error"
+                    OR message:~"(?i)query_hash=|timestamp too old|Handler timeout|context canceled|Post-timeout activity|Unhandled Error|write a (fallback )?JSON response|apiserver received an error"
+                  )
                 | copy kubernetes.pod_namespace as namespace, kubernetes.pod_name as pod, kubernetes.container_name as container
                 | stats by (namespace, pod, container) count() as error_logs
                 | filter error_logs:>20
