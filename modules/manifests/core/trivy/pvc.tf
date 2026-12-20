@@ -2,8 +2,8 @@
 #  modules/manifests/core/trivy/pvc.tf                                                            #
 #                                                                                                 #
 #  Opts the built-in trivy server PVC out of the Longhorn "default" recurring-job group, so       #
-#  the nightly-snapshot and monthly-backup jobs skip it (same pattern as the Loki and Prometheus  #
-#  PVCs). The PVC only caches the vulnerability DB, which the server re-downloads on its own;     #
+#  the nightly-snapshot and monthly-backup jobs skip it (same pattern as the VMSingle PVC).       #
+#  The PVC only caches the vulnerability DB, which the server re-downloads on its own;            #
 #  snapshots of it pinned every DB update and grew the volume past its size on each replica.      #
 #  The "trim" group enables the periodic filesystem-trim job (core/longhorn/jobs), so blocks of   #
 #  replaced DB files are released and the volume stays near its filesystem usage.                 #

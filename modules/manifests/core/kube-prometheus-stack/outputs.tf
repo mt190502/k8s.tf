@@ -1,7 +1,7 @@
 ## ============================================================================================= ##
 #  modules/manifests/core/kube-prometheus-stack/outputs.tf                                        #
 #                                                                                                 #
-#  Outputs for the Kube Prometheus Stack module --- Namespace name for use by loki and alloy      #
+#  Outputs for the Kube Prometheus Stack module --- Namespace name shared with consumer units     #
 #                                                                                                 #
 #    namespace  --- Namespace where the Kube Prometheus Stack is deployed                         #
 ## ============================================================================================= ##

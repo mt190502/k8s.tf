@@ -180,16 +180,6 @@ unit "kyverno_policies" {
   }
 }
 
-unit "loki" {
-  source = "./core/loki"
-  path   = "core/loki"
-  values = {
-    enabled = try(local.core.loki.enabled, false)
-    config  = try(local.core.loki.config, {})
-    secrets = try(local.secrets.manifests.core.loki, {})
-  }
-}
-
 unit "longhorn" {
   source = "./core/longhorn"
   path   = "core/longhorn"

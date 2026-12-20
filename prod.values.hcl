@@ -545,15 +545,6 @@ locals {
       kyverno_policies = {
         enabled = true
       }
-      loki = {
-        enabled = true
-        config = {
-          s3               = "loki"
-          endpoint         = "http://100.100.30.2:3900"
-          region           = "us-east-1"
-          force_path_style = true
-        }
-      }
       longhorn = {
         enabled = true
       }
