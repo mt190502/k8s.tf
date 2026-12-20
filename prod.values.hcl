@@ -459,9 +459,6 @@ locals {
       }
     }
     core = {
-      alloy = {
-        enabled = true
-      }
       atlantis = {
         enabled = true
         config = {

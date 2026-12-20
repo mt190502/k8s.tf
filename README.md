@@ -40,7 +40,6 @@ graph TD
       gwprovider["Traefik Gateway"]
     end
     subgraph CORE["Core Services"]
-      alloy["Grafana Alloy"]
       atlantis["Atlantis"]
       cert["Cert Manager"]
       descheduler["Descheduler"]
@@ -125,7 +124,7 @@ graph TD
 
   class domain,cloudflare infra;
   class route,gateway,gwprovider,tailscale network;
-  class atlantis,cert,monitoring,dnsutils,reflector,pg,psmdb,kyverno,testing,tso,traefik,alloy,descheduler,mongo,gotify,renovate,falco,trivy core;
+  class atlantis,cert,monitoring,dnsutils,reflector,pg,psmdb,kyverno,testing,tso,traefik,descheduler,mongo,gotify,renovate,falco,trivy core;
   class anki,hedgedoc,miniflux,nightscout,picoshare,radicale,redmine,umami,slimserve,sync,silverbullet app;
   class storage_s3,storage_longhorn storage;
   class m1a,w1a,m2a,w2a,m3a,w3a node;
@@ -210,7 +209,7 @@ All shared configuration lives under `locals` in `prod.values.hcl`. Sensitive va
 | Layer              | Content                                                                                                                                                                                                                                                                                                                                                                   |
 |:------------------:|:-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------:|
 | **Infrastructure** | Talos machine secrets, patch templates, Hetzner servers + firewall, Tailscale devices, Talos bootstrap, kubeconfig, Cloudflare DNS records                                                                                                                                                                                                                                |
-| **Manifests**      | Longhorn, S3 CSI (disabled), Reflector, CloudNativePG, MongoDB Community Operator, PSMDB Operator (disabled), victoria-metrics-k8s-stack (incl. VictoriaLogs), Grafana Alloy, cert-manager, Descheduler, Atlantis, Gotify, Kyverno and policies, Traefik, Tailscale Operator, DNS utils, Falco, Renovate, Trivy Operator, testing (disabled), plus apps (anki, hedgedoc (disabled), miniflux, nightscout, picoshare, radicale, redmine, silverbullet, slimserve, syncstorage-rs, umami) |
+| **Manifests**      | Longhorn, S3 CSI (disabled), Reflector, CloudNativePG, MongoDB Community Operator, PSMDB Operator (disabled), victoria-metrics-k8s-stack (incl. VictoriaLogs), cert-manager, Descheduler, Atlantis, Gotify, Kyverno and policies, Traefik, Tailscale Operator, DNS utils, Falco, Renovate, Trivy Operator, testing (disabled), plus apps (anki, hedgedoc (disabled), miniflux, nightscout, picoshare, radicale, redmine, silverbullet, slimserve, syncstorage-rs, umami) |
 
 ---
 
@@ -255,7 +254,6 @@ graph TD
         MONGO["mongodb-community-operator"]
         KPSPRE["kube-prometheus-stack/pre"]
         KPS["kube-prometheus-stack"]
-        ALLOY["alloy"]
         KYV["kyverno"]
         KYVP["kyverno/policies"]
         LHJ["longhorn/jobs"]
@@ -284,7 +282,7 @@ graph TD
       end
       LH --> RF & CNPG & PSMDB & MONGO & KPS & TSO
       KPSPRE --> KPS & DESCHED & TRIVY & LH & KYV & RENO & CNPG & CM
-      KPS --> ALLOY & FALCO
+      KPS --> FALCO
       GOTIFY --> KPS
       CM --> KPS
       CNPG --> GOTIFY
@@ -319,7 +317,7 @@ graph TD
 
   class INPUTS inputTarget;
   class TP,HP,TSP,TAP,CP infraTarget;
-  class ATL,LH,LHJ,RF,RENO,CNPG,PSMDB,MONGO,KPSPRE,KPS,ALLOY,KYV,KYVP,GOTIFY,DNS,TSO,CM,DESCHED,TF,TS,FALCO,TRIVY coreTarget;
+  class ATL,LH,LHJ,RF,RENO,CNPG,PSMDB,MONGO,KPSPRE,KPS,KYV,KYVP,GOTIFY,DNS,TSO,CM,DESCHED,TF,TS,FALCO,TRIVY coreTarget;
   class ANKI,HEDGE,MINI,NS,PICO,RAD,RED,SILVER,SLIM,SYNC,UMA appTarget;
   class HZ,TSn,CF,TPn,V,S internalTarget;
   class INFRA,MANIFESTS,CORE,APPS inputTarget;
@@ -366,7 +364,6 @@ graph TD
 │   └── manifests/                            # Application modules
 │       ├── terragrunt.stack.hcl              # Defines manifests stack units and dependencies
 │       ├── core/
-│       │   ├── alloy/                        # Grafana Alloy metrics/logs agent
 │       │   ├── atlantis/                     # Atlantis automation server
 │       │   ├── cert-manager/                 # ACME certificates + Gateway
 │       │   ├── cnpg/                         # CloudNativePG operator

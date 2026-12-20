@@ -237,17 +237,17 @@ database needs `../../core/cnpg`.
   has no size-based retention; keep `vmsingle_retention` well within the PVC.
 - Logs run in the same chart: `vlsingle.enabled` deploys VLSingle
   (`vlsingle-vm:9428`) with time **and** size retention
-  (`retentionMaxDiskSpaceUsageBytes`). Alloy pushes to
-  `/insert/loki/api/v1/push?_stream_fields=namespace,pod,container`; one stream
-  per pod/container, `app/job/instance` stay ordinary fields.
+  (`retentionMaxDiskSpaceUsageBytes`). vlagent (part of the same chart)
+  collects pod logs via its built-in `kubernetes` collector and remote-writes
+  to `vlsingle-vm:9428/insert/native`.
 - Log alerting uses chart `extraRules` groups with `type: vlogs`; the same
   vmalert evaluates them through the chart's internal VMAuth
   (`vmauth-vm-internal:8427` routes `/select/logsql/*` to VLSingle, everything
   else to VMSingle). Grafana reads logs through the `VL` datasource
   (uid `victorialogs`, plugin `victoriametrics-logs-datasource`). Known gap:
-  JSON log lines have no `_msg` field (message lives in `msg`/`message`), so
-  Grafana shows a placeholder unless `_msg_field` is added to the Alloy URL and
-  the LokiErrorLog fallback branch is tightened to non-JSON lines.
+  message lives in `msg`/`message` fields for JSON lines, so Grafana shows a
+  placeholder; adding `_msg_field` at insert would fix display but the
+  LokiErrorLog fallback branch must then be re-validated.
 
 ## Offline validation recipe
 

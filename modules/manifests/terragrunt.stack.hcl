@@ -31,14 +31,6 @@ locals {
 ## --------------------------------------------------------------------------------------------- ##
 #  Core manifests units                                                                           #
 ## --------------------------------------------------------------------------------------------- ##
-unit "alloy" {
-  source = "./core/alloy"
-  path   = "core/alloy"
-  values = {
-    enabled = try(local.core.alloy.enabled, false)
-  }
-}
-
 unit "atlantis" {
   source = "./core/atlantis"
   path   = "core/atlantis"
