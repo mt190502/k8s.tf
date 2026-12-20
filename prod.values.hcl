@@ -537,16 +537,6 @@ locals {
           vmsingle_storage_size = "5Gi"
         }
       }
-      thanos = {
-        enabled = true
-        config = {
-          bucket                   = "thanos"
-          endpoint                 = "100.100.30.2:3900"
-          retention_resolution_raw = "30d"
-          retention_resolution_5m  = "30d"
-          retention_resolution_1h  = "1y"
-        }
-      }
       kyverno = {
         enabled = true
       }
