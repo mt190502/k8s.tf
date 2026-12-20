@@ -211,21 +211,30 @@ database needs `../../core/cnpg`.
 
 ## Observability / alerting conventions
 
-- Prometheus picks up **all** ServiceMonitors/PrometheusRules
-  (`serviceMonitorSelectorNilUsesHelmValues = false`, no namespace selector).
+- The monitoring stack lives in the `core/kube-prometheus-stack` unit and runs
+  `victoria-metrics-k8s-stack` (VMSingle/vmagent/vmalert/VMAlertmanager/Grafana,
+  release `victoria-metrics`, fullname `vm`); `core/kube-prometheus-stack/pre`
+  still provides the `monitoring.coreos.com` CRDs (Prometheus operator CRDs).
+- vmagent picks up **all** ServiceMonitors/PodMonitors/PrometheusRules through
+  the VictoriaMetrics operator's Prometheus converter (operator
+  `disable_prometheus_converter = false`, `enable_converter_ownership = true`,
+  CRDs plain).
 - Grafana sidecar loads ConfigMaps labelled `grafana_dashboard = "1"` from all
   namespaces (NAMESPACE=ALL); a module can keep its dashboard ConfigMap in its
   own namespace (precedent: `trivy/dashboard.tf`; the falco chart installs its
   dashboard into the monitoring namespace).
-- Alertmanager (v0.34): routes key off `severity` (`info|warning|critical`) and
-  group on `alertname,namespace,severity`; an inhibit rule suppresses
-  `info` alerts in the same `namespace` as a firing `warning` (alerts without a
-  `namespace` label all count as one namespace). External alert
+- VMAlertmanager (v0.35) at `vmalertmanager-vm.<namespace>.svc.cluster.local:9093`:
+  routes key off `severity` (`info|warning|critical`) and group on
+  `alertname,namespace,severity`; an inhibit rule suppresses `info` alerts in
+  the same `namespace` as a firing `warning` (alerts without a `namespace` label
+  all count as one namespace). Use v0.35 matcher syntax (`matchers`,
+  `source_matchers`, `target_matchers`; no `match`/`match_re`). External alert
   sources (e.g. falcosidekick) must therefore set `alertname` and `namespace`
   labels and use the `/api/v2/alerts` endpoint.
-- Prometheus volume sizing matters: a full TSDB disk is a dead end (alerts go
-  blind because rule results are appended to the same WAL) — see RCA
-  2026-10-06; keep `prometheus_retention_size` within the PVC.
+- VMSingle volume sizing matters: when free space drops below
+  `-storage.minFreeDiskSpaceBytes` VMSingle switches to read-only mode and stops
+  ingesting, so alerts go blind (same failure class as RCA 2026-10-06). VMSingle
+  has no size-based retention; keep `vmsingle_retention` well within the PVC.
 
 ## Offline validation recipe
 

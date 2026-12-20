@@ -47,7 +47,7 @@ graph TD
       dnsutils["DNS Utils"]
       falco["Falco"]
       loki["Loki"]
-      monitoring["Kube Prometheus Stack"]
+      monitoring["VictoriaMetrics Stack"]
       mongo["MongoDB Operator"]
       pg["CloudNative-PG"]
       psmdb["PSMDB Operator"]
@@ -211,7 +211,7 @@ All shared configuration lives under `locals` in `prod.values.hcl`. Sensitive va
 | Layer              | Content                                                                                                                                                                                                                                                                                                                                                                   |
 |:------------------:|:-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------:|
 | **Infrastructure** | Talos machine secrets, patch templates, Hetzner servers + firewall, Tailscale devices, Talos bootstrap, kubeconfig, Cloudflare DNS records                                                                                                                                                                                                                                |
-| **Manifests**      | Longhorn, S3 CSI (disabled), Reflector, CloudNativePG, MongoDB Community Operator, PSMDB Operator (disabled), kube-prometheus-stack, Loki, Grafana Alloy, cert-manager, Descheduler, Atlantis, Gotify, Kyverno and policies, Traefik, Tailscale Operator, DNS utils, Falco, Renovate, Trivy Operator, testing (disabled), plus apps (anki, hedgedoc (disabled), miniflux, nightscout, picoshare, radicale, redmine, silverbullet, slimserve, syncstorage-rs, umami) |
+| **Manifests**      | Longhorn, S3 CSI (disabled), Reflector, CloudNativePG, MongoDB Community Operator, PSMDB Operator (disabled), victoria-metrics-k8s-stack, Loki, Grafana Alloy, cert-manager, Descheduler, Atlantis, Gotify, Kyverno and policies, Traefik, Tailscale Operator, DNS utils, Falco, Renovate, Trivy Operator, testing (disabled), plus apps (anki, hedgedoc (disabled), miniflux, nightscout, picoshare, radicale, redmine, silverbullet, slimserve, syncstorage-rs, umami) |
 
 ---
 
@@ -377,7 +377,7 @@ graph TD
 │       │   ├── dnsutils/                     # Debug DNS utilities
 │       │   ├── falco/                        # Runtime security (modern eBPF) + Falcosidekick
 │       │   ├── gotify/                       # Push notification relay
-│       │   ├── kube-prometheus-stack/        # Monitoring stack (+ `pre/` subunit)
+│       │   ├── kube-prometheus-stack/        # Monitoring: victoria-metrics-k8s-stack (+ `pre/` subunit)
 │       │   ├── kyverno/                      # Admission policies (+ `policies/` subunit)
 │       │   ├── loki/                         # Distributed log aggregation (S3-backed)
 │       │   ├── longhorn/                     # Distributed block storage (+ `jobs/` subunit)
