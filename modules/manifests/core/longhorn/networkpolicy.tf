@@ -1,5 +1,7 @@
 ## ============================================================================================= ##
 #  modules/manifests/core/longhorn/networkpolicy.tf                                               #
+#                                                                                                 #
+#  Allows the monitoring vmagent to scrape Longhorn manager metrics on port 9500.                 #
 ## ============================================================================================= ##
 resource "kubernetes_network_policy_v1" "allow_prometheus_metrics" {
   metadata {
@@ -21,7 +23,7 @@ resource "kubernetes_network_policy_v1" "allow_prometheus_metrics" {
         }
         pod_selector {
           match_labels = {
-            "app.kubernetes.io/name" = "prometheus"
+            "app.kubernetes.io/name" = "vmagent"
           }
         }
       }

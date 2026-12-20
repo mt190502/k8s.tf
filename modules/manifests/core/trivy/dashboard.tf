@@ -39,7 +39,7 @@ resource "kubernetes_config_map_v1" "dashboard" {
         "query": "prometheus",
         "refresh": 1,
         "current": {
-          "text": "Prometheus",
+          "text": "VM",
           "value": "prometheus"
         }
       }

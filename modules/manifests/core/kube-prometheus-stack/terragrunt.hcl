@@ -1,7 +1,8 @@
 ## ============================================================================================= ##
 #  modules/manifests/core/kube-prometheus-stack/terragrunt.hcl                                    #
 #                                                                                                 #
-#  Terragrunt wrapper for kube-prometheus-stack monitoring components.                            #
+#  Terragrunt wrapper for the VictoriaMetrics monitoring stack (successor of                      #
+#  kube-prometheus-stack; unit name kept for state compatibility).                                #
 #  Config is provided from stack values.                                                          #
 #                                                                                                 #
 #  Apply order: longhorn -> (kps/pre) -> cert-manager/traefik -> [kube-prometheus-stack]          #

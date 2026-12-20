@@ -31,7 +31,7 @@ resource "helm_release" "this" {
     { name = "loki.limits_config.volume_enabled", value = "true" },
     { name = "loki.pattern_ingester.enabled", value = "true" },
     { name = "loki.ruler.enable_api", value = "true" },
-    { name = "loki.rulerConfig.alertmanager_url", value = "http://kube-prometheus-stack-alertmanager.${var.config.kps_namespace}.svc:9093" },
+    { name = "loki.rulerConfig.alertmanager_url", value = "http://vmalertmanager-vm.${var.config.kps_namespace}.svc.cluster.local:9093" },
     { name = "loki.rulerConfig.rule_path", value = "/etc/loki/rules" },
     { name = "loki.rulerConfig.storage.local.directory", value = "/etc/loki/rules" },
     { name = "loki.rulerConfig.storage.type", value = "local" },

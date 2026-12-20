@@ -209,7 +209,7 @@ locals {
     }
     kube_prometheus_stack = {
       enabled = true
-      version = "82.1.0"
+      version = "0.100.2"
     }
     cnpg = {
       enabled = true

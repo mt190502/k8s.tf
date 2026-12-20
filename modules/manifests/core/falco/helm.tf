@@ -51,7 +51,7 @@ resource "helm_release" "this" {
     falcosidekick = {
       config = {
         alertmanager = {
-          hostport          = "http://kube-prometheus-stack-alertmanager.${var.config.kps_namespace}.svc.cluster.local:9093"
+          hostport          = "http://vmalertmanager-vm.${var.config.kps_namespace}.svc.cluster.local:9093"
           endpoint          = "/api/v2/alerts"
           minimumpriority   = var.config.minimum_priority
           expireafter       = "300"

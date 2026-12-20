@@ -5,7 +5,7 @@ locals {
   gotify_info_routes = var.config.gotify_enabled ? [
     for name, endpoint in var.config.gotify_bridge_endpoints : {
       receiver = "gotify-${name}"
-      match    = { severity = "info" }
+      matchers = ["severity=\"info\""]
       continue = true
     } if name == "alertmanager-info"
   ] : []
@@ -17,40 +17,75 @@ locals {
     } if name != "loki" && name != "alertmanager-info"
   ] : []
   discord_adapter_enabled = trimspace(var.config.discord_adapter_endpoint) != ""
+  alert_subtree = concat(
+    local.discord_adapter_enabled ? [{
+      receiver = "discord"
+      continue = true
+    }] : [],
+    local.gotify_info_routes,
+    local.gotify_regular_routes,
+    [{ receiver = "null" }]
+  )
+  alert_subtree_no_info = concat(
+    local.discord_adapter_enabled ? [{
+      receiver = "discord"
+      continue = true
+    }] : [],
+    local.gotify_regular_routes,
+    [{ receiver = "null" }]
+  )
+
+  namespace    = kubernetes_namespace_v1.this.metadata[0].name
+  release_name = "victoria-metrics"
+
+  # renovate: datasource=github-tags depName=VictoriaMetrics/VictoriaMetrics
+  vm_ref = "v1.158.0"
+
+  # renovate: datasource=github-tags depName=VictoriaMetrics/operator
+  vm_operator_ref = "v0.76.0"
+
+  # renovate: datasource=github-tags depName=prometheus-operator/kube-prometheus
+  kube_prometheus_ref = "v0.19.0"
+
+  # renovate: datasource=github-tags depName=dotdc/grafana-dashboards-kubernetes
+  k8s_dashboards_ref = "v3.3.0"
+
+  # rfmoz/grafana-dashboards has no git tags, so the source is pinned to a commit
+  # hash without a renovate comment (renovate cannot track untagged commits).
+  node_exporter_full_ref = "974cb9ef80d97ca45e084de717bb42b9307b347f"
 }
 
 resource "helm_release" "this" {
-  name            = "kube-prometheus-stack"
-  repository      = "https://prometheus-community.github.io/helm-charts"
-  chart           = "kube-prometheus-stack"
-  version         = "96.9.1"
+  name            = local.release_name
+  repository      = "https://victoriametrics.github.io/helm-charts"
+  chart           = "victoria-metrics-k8s-stack"
+  version         = "0.100.2"
   namespace       = kubernetes_namespace_v1.this.metadata[0].name
   wait            = false
-  skip_crds       = true
+  skip_crds       = false
   upgrade_install = true
   set = [
-    { name = "alertmanager.alertmanagerSpec.externalUrl", value = "http://kube-prometheus-stack-alertmanager.${kubernetes_namespace_v1.this.metadata[0].name}.svc.cluster.local:9093", },
-    { name = "alertmanager.alertmanagerSpec.logFormat", value = "json", },
-    { name = "alertmanager.alertmanagerSpec.resources.limits.cpu", value = "250m", },
-    { name = "alertmanager.alertmanagerSpec.resources.limits.memory", value = "64Mi", },
-    { name = "alertmanager.alertmanagerSpec.resources.requests.cpu", value = "10m", },
-    { name = "alertmanager.alertmanagerSpec.resources.requests.memory", value = "48Mi", },
-    { name = "alertmanager.config.global.resolve_timeout", value = "5m", },
-    { name = "alertmanager.route.main.apiVersion", value = "gateway.networking.k8s.io/v1", },
-    { name = "alertmanager.route.main.enabled", value = "true", },
-    { name = "alertmanager.route.main.hostnames[0]", value = "${var.config.alertmanager_hostname}.${var.config.domain}", },
-    { name = "alertmanager.route.main.kind", value = "HTTPRoute", },
-    { name = "alertmanager.route.main.matches[0].path.type", value = "PathPrefix", },
-    { name = "alertmanager.route.main.matches[0].path.value", value = "/", },
-    { name = "alertmanager.route.main.parentRefs[0].name", value = var.config.gateway_name, },
-    { name = "alertmanager.route.main.parentRefs[0].namespace", value = var.config.gateway_namespace, },
-    { name = "alertmanager.route.main.parentRefs[0].sectionName", value = "srv-websecure", },
-    { name = "crds.enabled", value = "false", },
-    { name = "defaultRules.disabled.NodeDiskIOSaturation", value = true, },
-    { name = "defaultRules.disabled.CPUThrottlingHigh", value = true, },
-    { name = "defaultRules.rules.kubeApiserverAvailability", value = false, },
-    { name = "defaultRules.rules.kubeApiserverBurnrate", value = false, },
-    { name = "defaultRules.rules.kubeProxy", value = "false", },
+    { name = "alertmanager.route.apiVersion", value = "gateway.networking.k8s.io/v1", },
+    { name = "alertmanager.route.enabled", value = "true", },
+    { name = "alertmanager.route.hostnames[0]", value = "${var.config.alertmanager_hostname}.${var.config.domain}", },
+    { name = "alertmanager.route.kind", value = "HTTPRoute", },
+    { name = "alertmanager.route.matches[0].path.type", value = "PathPrefix", },
+    { name = "alertmanager.route.matches[0].path.value", value = "/", },
+    { name = "alertmanager.route.parentRefs[0].name", value = var.config.gateway_name, },
+    { name = "alertmanager.route.parentRefs[0].namespace", value = var.config.gateway_namespace, },
+    { name = "alertmanager.route.parentRefs[0].sectionName", value = "srv-websecure", },
+    { name = "alertmanager.spec.externalURL", value = "http://vmalertmanager-vm.${local.namespace}.svc.cluster.local:9093", },
+    { name = "alertmanager.spec.resources.limits.memory", value = "64Mi", },
+    { name = "alertmanager.spec.resources.requests.cpu", value = "10m", },
+    { name = "alertmanager.spec.resources.requests.memory", value = "48Mi", },
+    { name = "fullnameOverride", value = "vm", },
+    { name = "global.cluster.dnsDomain", value = "cluster.local", },
+    { name = "grafana.downloadDashboards.resources.limits.memory", value = "32Mi", },
+    { name = "grafana.downloadDashboards.resources.requests.cpu", value = "10m", },
+    { name = "grafana.downloadDashboards.resources.requests.memory", value = "16Mi", },
+    { name = "grafana.initChownData.resources.limits.memory", value = "32Mi", },
+    { name = "grafana.initChownData.resources.requests.cpu", value = "10m", },
+    { name = "grafana.initChownData.resources.requests.memory", value = "16Mi", },
     { name = "grafana.persistence.accessModes[0]", value = "ReadWriteOnce", },
     { name = "grafana.persistence.enabled", value = "true", },
     { name = "grafana.persistence.size", value = var.config.storage_size, },
@@ -65,149 +100,96 @@ resource "helm_release" "this" {
     { name = "grafana.route.main.matches[0].path.value", value = "/", },
     { name = "grafana.route.main.parentRefs[0].name", value = var.config.gateway_name, },
     { name = "grafana.route.main.parentRefs[0].namespace", value = var.config.gateway_namespace, },
+    { name = "grafana.sidecar.dashboards.folder", value = "/tmp/dashboards", },
+    { name = "grafana.sidecar.dashboards.provider.name", value = "sidecarProvider", },
+    { name = "grafana.sidecar.dashboards.searchNamespace", value = "ALL", },
     { name = "grafana.sidecar.resources.limits.memory", value = "128Mi", },
     { name = "grafana.sidecar.resources.requests.cpu", value = "10m", },
     { name = "grafana.sidecar.resources.requests.memory", value = "96Mi", },
+    { name = "grafana.testFramework.enabled", value = "false", },
     { name = "kube-state-metrics.resources.limits.memory", value = "256Mi", },
     { name = "kube-state-metrics.resources.requests.cpu", value = "10m", },
     { name = "kube-state-metrics.resources.requests.memory", value = "64Mi", },
+    { name = "kubeEtcd.enabled", value = "false", },
     { name = "kubeProxy.enabled", value = "false", },
     { name = "prometheus-node-exporter.resources.limits.memory", value = "32Mi", },
     { name = "prometheus-node-exporter.resources.requests.cpu", value = "10m", },
     { name = "prometheus-node-exporter.resources.requests.memory", value = "16Mi", },
-    { name = "prometheus.prometheusSpec.externalUrl", value = "http://kube-prometheus-stack-prometheus.${kubernetes_namespace_v1.this.metadata[0].name}.svc.cluster.local:9090", },
-    { name = "prometheus.prometheusSpec.logFormat", value = "json", },
-    { name = "prometheus.prometheusSpec.podMonitorSelectorNilUsesHelmValues", value = false, },
-    { name = "prometheus.prometheusSpec.resources.limits.memory", value = "3Gi", },
-    { name = "prometheus.prometheusSpec.resources.requests.cpu", value = "500m", },
-    { name = "prometheus.prometheusSpec.resources.requests.memory", value = "768Mi", },
-    { name = "prometheus.prometheusSpec.ruleSelectorNilUsesHelmValues", value = false, },
-    { name = "prometheus.prometheusSpec.serviceMonitorSelectorNilUsesHelmValues", value = false, },
-    { name = "prometheus.route.main.apiVersion", value = "gateway.networking.k8s.io/v1", },
-    { name = "prometheus.route.main.enabled", value = "true", },
-    { name = "prometheus.route.main.hostnames[0]", value = "${var.config.prometheus_hostname}.${var.config.domain}", },
-    { name = "prometheus.route.main.kind", value = "HTTPRoute", },
-    { name = "prometheus.route.main.matches[0].path.type", value = "PathPrefix", },
-    { name = "prometheus.route.main.matches[0].path.value", value = "/", },
-    { name = "prometheus.route.main.parentRefs[0].name", value = var.config.gateway_name, },
-    { name = "prometheus.route.main.parentRefs[0].namespace", value = var.config.gateway_namespace, },
-    { name = "prometheus.route.main.parentRefs[0].sectionName", value = "srv-websecure", },
-    { name = "prometheusOperator.admissionWebhooks.patch.resources.limits.memory", value = "64Mi", },
-    { name = "prometheusOperator.admissionWebhooks.patch.resources.requests.cpu", value = "10m", },
-    { name = "prometheusOperator.admissionWebhooks.patch.resources.requests.memory", value = "16Mi", },
-    { name = "prometheusOperator.prometheusConfigReloader.resources.limits.memory", value = "32Mi", },
-    { name = "prometheusOperator.prometheusConfigReloader.resources.requests.cpu", value = "10m", },
-    { name = "prometheusOperator.prometheusConfigReloader.resources.requests.memory", value = "16Mi", },
-    { name = "prometheusOperator.resources.limits.memory", value = "128Mi", },
-    { name = "prometheusOperator.resources.requests.cpu", value = "50m", },
-    { name = "prometheusOperator.resources.requests.memory", value = "48Mi", },
+    { name = "vmagent.spec.resources.limits.memory", value = "1Gi", },
+    { name = "vmagent.spec.resources.requests.cpu", value = "200m", },
+    { name = "vmagent.spec.resources.requests.memory", value = "256Mi", },
+    { name = "vmagent.spec.scrapeInterval", value = "30s", },
+    { name = "vmalert.spec.resources.limits.memory", value = "512Mi", },
+    { name = "vmalert.spec.resources.requests.cpu", value = "50m", },
+    { name = "vmalert.spec.resources.requests.memory", value = "128Mi", },
+    { name = "vmsingle.route.apiVersion", value = "gateway.networking.k8s.io/v1", },
+    { name = "vmsingle.route.enabled", value = "true", },
+    { name = "vmsingle.route.hostnames[0]", value = "${var.config.prometheus_hostname}.${var.config.domain}", },
+    { name = "vmsingle.route.kind", value = "HTTPRoute", },
+    { name = "vmsingle.route.matches[0].path.type", value = "PathPrefix", },
+    { name = "vmsingle.route.matches[0].path.value", value = "/", },
+    { name = "vmsingle.route.parentRefs[0].name", value = var.config.gateway_name, },
+    { name = "vmsingle.route.parentRefs[0].namespace", value = var.config.gateway_namespace, },
+    { name = "vmsingle.route.parentRefs[0].sectionName", value = "srv-websecure", },
+    { name = "vmsingle.spec.resources.limits.memory", value = "2Gi", },
+    { name = "vmsingle.spec.resources.requests.cpu", value = "250m", },
+    { name = "vmsingle.spec.resources.requests.memory", value = "512Mi", },
+    { name = "vmsingle.spec.retentionPeriod", value = var.config.vmsingle_retention, },
+    { name = "vmsingle.spec.storage.resources.requests.storage", value = var.config.vmsingle_storage_size, },
+    { name = "vmsingle.spec.storage.storageClassName", value = "longhorn", },
   ]
   values = [sensitive(yamlencode({
     alertmanager = {
       config = {
-        global = {}
+        global = {
+          resolve_timeout = "5m"
+        }
         inhibit_rules = [
           {
-            source_match = {
-              severity = "warning"
-            }
-            target_match = {
-              severity = "info"
-            }
-            equal = ["namespace"]
+            source_matchers = ["severity=\"warning\""]
+            target_matchers = ["severity=\"info\""]
+            equal           = ["namespace"]
           },
         ]
         route = {
+          receiver        = "null"
           group_by        = ["alertname", "namespace", "severity"]
           group_wait      = "30s"
           group_interval  = "5m"
           repeat_interval = "15m"
           routes = concat(
             [{
-              match = {
-                alertname = "Watchdog"
-              }
+              matchers = ["alertname=\"Watchdog\""]
               receiver = "null"
             }],
             [{
-              match = {
-                alertname = "InfoInhibitor"
-              }
+              matchers = ["alertname=\"InfoInhibitor\""]
               receiver = "null"
             }],
             [{
-              match = {
-                alertname = "LonghornVolumeNearlyFull"
-              }
+              matchers        = ["alertname=\"LonghornVolumeNearlyFull\""]
               repeat_interval = "24h"
-              routes = concat(
-                local.discord_adapter_enabled ? [{
-                  receiver = "discord"
-                  continue = true
-                }] : [],
-                local.gotify_info_routes,
-                local.gotify_regular_routes,
-                [{ receiver = "null" }]
-              )
+              routes          = local.alert_subtree
             }],
             [{
-              match = {
-                alertname = "LonghornVolumeSpaceUsageHigh"
-              }
+              matchers        = ["alertname=\"LonghornVolumeSpaceUsageHigh\""]
               repeat_interval = "3h"
-              routes = concat(
-                local.discord_adapter_enabled ? [{
-                  receiver = "discord"
-                  continue = true
-                }] : [],
-                local.gotify_info_routes,
-                local.gotify_regular_routes,
-                [{ receiver = "null" }]
-              )
+              routes          = local.alert_subtree
             }],
             [{
-              match_re = {
-                alertname = "Miniflux.*"
-              }
+              matchers        = ["alertname=~\"Miniflux.*\""]
               repeat_interval = "6h"
-              routes = concat(
-                local.discord_adapter_enabled ? [{
-                  receiver = "discord"
-                  continue = true
-                }] : [],
-                local.gotify_info_routes,
-                local.gotify_regular_routes,
-                [{ receiver = "null" }]
-              )
+              routes          = local.alert_subtree
             }],
             [{
-              match = {
-                alertname = "TraefikHighLatency"
-              }
+              matchers        = ["alertname=\"TraefikHighLatency\""]
               repeat_interval = "1h"
-              routes = concat(
-                local.discord_adapter_enabled ? [{
-                  receiver = "discord"
-                  continue = true
-                }] : [],
-                local.gotify_info_routes,
-                local.gotify_regular_routes,
-                [{ receiver = "null" }]
-              )
+              routes          = local.alert_subtree
             }],
             [{
-              match = {
-                alertname = "TrivyImageCriticalVulnerabilities"
-              }
+              matchers        = ["alertname=\"TrivyImageCriticalVulnerabilities\""]
               repeat_interval = "6h"
-              routes = concat(
-                local.discord_adapter_enabled ? [{
-                  receiver = "discord"
-                  continue = true
-                }] : [],
-                local.gotify_regular_routes,
-                [{ receiver = "null" }]
-              )
+              routes          = local.alert_subtree_no_info
             }],
             local.discord_adapter_enabled ? [{
               receiver = "discord"
@@ -216,7 +198,7 @@ resource "helm_release" "this" {
             var.config.gotify_enabled ? [
               for name, endpoint in var.config.gotify_bridge_endpoints : {
                 receiver = "gotify-${name}"
-                match    = { alertname = "LokiErrorLog" }
+                matchers = ["alertname=\"LokiErrorLog\""]
               } if name == "loki"
             ] : [],
             local.gotify_info_routes,
@@ -244,116 +226,173 @@ resource "helm_release" "this" {
         )
       }
     }
-    kubeApiServer = {
-      serviceMonitor = {
-        metricRelabelings = [
+    defaultRules = {
+      rules = {
+        CPUThrottlingHigh    = { enabled = false }
+        NodeDiskIOSaturation = { enabled = false }
+      }
+      groups = {
+        "kube-apiserver-burnrate.rules"  = { enabled = false }
+        "kube-apiserver-histogram.rules" = { enabled = false }
+        "kube-apiserver-slos"            = { enabled = false }
+      }
+      sources = {
+        etcd           = { enabled = false }
+        vmcluster      = { enabled = false }
+        vlhealth       = { enabled = false }
+        vlagent        = { enabled = false }
+        victorialogs   = { enabled = false }
+        victoriatraces = { enabled = false }
+        vthealth       = { enabled = false }
+        alertmanager = {
+          url = "https://raw.githubusercontent.com/prometheus-operator/kube-prometheus/${local.kube_prometheus_ref}/manifests/alertmanager-prometheusRule.yaml"
+        }
+        kubernetes-control-plane = {
+          url = "https://raw.githubusercontent.com/prometheus-operator/kube-prometheus/${local.kube_prometheus_ref}/manifests/kubernetesControlPlane-prometheusRule.yaml"
+        }
+        kubernetes = {
+          url = "https://raw.githubusercontent.com/prometheus-operator/kube-prometheus/${local.kube_prometheus_ref}/manifests/kubePrometheus-prometheusRule.yaml"
+        }
+        kube-state-metrics = {
+          url = "https://raw.githubusercontent.com/prometheus-operator/kube-prometheus/${local.kube_prometheus_ref}/manifests/kubeStateMetrics-prometheusRule.yaml"
+        }
+        node-exporter = {
+          url = "https://raw.githubusercontent.com/prometheus-operator/kube-prometheus/${local.kube_prometheus_ref}/manifests/nodeExporter-prometheusRule.yaml"
+        }
+        vmhealth = {
+          url = "https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/${local.vm_ref}/deployment/docker/rules/alerts-health.yml"
+        }
+        vmagent = {
+          url = "https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/${local.vm_ref}/deployment/docker/rules/alerts-vmagent.yml"
+        }
+        vmalert = {
+          url = "https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/${local.vm_ref}/deployment/docker/rules/alerts-vmalert.yml"
+        }
+        vmsingle = {
+          url = "https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/${local.vm_ref}/deployment/docker/rules/alerts-single-node.yml"
+        }
+        vmoperator = {
+          url = "https://raw.githubusercontent.com/VictoriaMetrics/operator/${local.vm_operator_ref}/config/alerting/vmoperator-rules.yaml"
+        }
+      }
+    }
+    defaultDashboards = {
+      sources = {
+        etcd                          = { enabled = false }
+        victoriatraces-cluster        = { enabled = false }
+        victoriatraces-single-node    = { enabled = false }
+        victorialogs-cluster          = { enabled = false }
+        victorialogs-single-node      = { enabled = false }
+        victorialogs-vlagent          = { enabled = false }
+        victoriametrics-cluster       = { enabled = false }
+        victoriametrics-backupmanager = { enabled = false }
+        kubernetes-system-coredns     = { enabled = false }
+        victoriametrics-single-node = {
+          url = "https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/${local.vm_ref}/dashboards/victoriametrics.json"
+        }
+        victoriametrics-vmagent = {
+          url = "https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/${local.vm_ref}/dashboards/vmagent.json"
+        }
+        victoriametrics-vmalert = {
+          url = "https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/${local.vm_ref}/dashboards/vmalert.json"
+        }
+        victoriametrics-operator = {
+          url = "https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/${local.vm_ref}/dashboards/operator.json"
+        }
+        kubernetes-views-global = {
+          url = "https://raw.githubusercontent.com/dotdc/grafana-dashboards-kubernetes/${local.k8s_dashboards_ref}/dashboards/k8s-views-global.json"
+        }
+        kubernetes-views-namespaces = {
+          url = "https://raw.githubusercontent.com/dotdc/grafana-dashboards-kubernetes/${local.k8s_dashboards_ref}/dashboards/k8s-views-namespaces.json"
+        }
+        kubernetes-views-pods = {
+          url = "https://raw.githubusercontent.com/dotdc/grafana-dashboards-kubernetes/${local.k8s_dashboards_ref}/dashboards/k8s-views-pods.json"
+        }
+        kubernetes-views-nodes = {
+          url = "https://raw.githubusercontent.com/dotdc/grafana-dashboards-kubernetes/${local.k8s_dashboards_ref}/dashboards/k8s-views-nodes.json"
+        }
+        kubernetes-system-api-server = {
+          url = "https://raw.githubusercontent.com/dotdc/grafana-dashboards-kubernetes/${local.k8s_dashboards_ref}/dashboards/k8s-system-api-server.json"
+        }
+        node-exporter-full = {
+          url = "https://raw.githubusercontent.com/rfmoz/grafana-dashboards/${local.node_exporter_full_ref}/prometheus/node-exporter-full.json"
+        }
+        kube-prometheus = {
+          url = "https://raw.githubusercontent.com/prometheus-operator/kube-prometheus/${local.kube_prometheus_ref}/manifests/grafana-dashboardDefinitions.yaml"
+        }
+      }
+    }
+    defaultDatasources = {
+      victoriametrics = {
+        datasources = [
           {
-            action       = "drop"
-            regex        = "(etcd_request|apiserver_request_slo|apiserver_request_sli|apiserver_request)_duration_seconds_bucket;(0\\.15|0\\.2|0\\.3|0\\.35|0\\.4|0\\.45|0\\.6|0\\.7|0\\.8|0\\.9|1\\.25|1\\.5|1\\.75|2|3|3\\.5|4|4\\.5|6|7|8|9|15|20|40|45|50)(\\.0)?"
-            sourceLabels = ["__name__", "le"]
-          },
-          {
-            action       = "drop"
-            regex        = "^(apiserver_watch|apiserver_storage_list|apiserver_request_body_size|apiserver_response_sizes|etcd_request|informer_processing_latency).*_bucket$"
-            sourceLabels = ["__name__"]
+            name      = "VM"
+            type      = "prometheus"
+            access    = "proxy"
+            uid       = "prometheus"
+            isDefault = true
           },
         ]
       }
-    }
-    prometheus = {
-      thanosService        = var.config.thanos_sidecar ? { enabled = true } : null
-      thanosServiceMonitor = var.config.thanos_sidecar ? { enabled = true } : null
-      prometheusSpec = {
-        retention     = var.config.prometheus_retention
-        retentionSize = var.config.prometheus_retention_size
-        thanos = var.config.thanos_sidecar ? {
-          resources = {
-            requests = {
-              cpu    = "100m"
-              memory = "128Mi"
+      alertmanager = {
+        datasources = [
+          {
+            name   = "Alertmanager"
+            access = "proxy"
+            uid    = "alertmanager"
+            jsonData = {
+              implementation = "prometheus"
             }
-            limits = {
-              memory = "512Mi"
-            }
-          }
-          objectStorageConfig = {
-            existingSecret = {
-              name = kubernetes_secret_v1.thanos_objstore[0].metadata[0].name
-              key  = "objstore.yml"
-            }
-          }
-        } : null
-        storageSpec = {
-          volumeClaimTemplate = {
-            metadata = {
-              labels = {
-                "recurring-job.longhorn.io/source"                 = "enabled"
-                "recurring-job-group.longhorn.io/no-recurring-job" = "enabled"
-              }
-            }
-            spec = {
-              accessModes = ["ReadWriteOnce"]
-              resources = {
-                requests = {
-                  storage = var.config.prometheus_storage_size
-                }
-              }
-            }
-          }
-        }
-        affinity = var.config.prometheus_node != null ? {
-          nodeAffinity = {
-            preferredDuringSchedulingIgnoredDuringExecution = [
-              {
-                weight = 100
-                preference = {
-                  matchExpressions = [
-                    {
-                      key      = "kubernetes.io/hostname"
-                      operator = "In"
-                      values   = [var.config.prometheus_node]
-                    }
-                  ]
-                }
-              }
-            ]
-          }
-        } : null
+          },
+        ]
       }
+      extra = [
+        {
+          name   = "Loki"
+          type   = "loki"
+          access = "proxy"
+          uid    = "loki"
+          url    = "http://loki-gateway.${local.namespace}.svc.cluster.local"
+        },
+      ]
     }
     grafana = {
+      datasources = {
+        "00-delete-datasources.yaml" = {
+          apiVersion = 1
+          deleteDatasources = [
+            {
+              name  = "Prometheus"
+              orgId = 1
+            },
+          ]
+        }
+      }
       dashboardProviders = {
         "dashboardproviders.yaml" = {
           apiVersion = 1
           providers = [
             {
-              name            = "default"
+              name            = "gnet"
               orgId           = 1
               folder          = ""
               type            = "file"
               disableDeletion = false
               editable        = true
               options = {
-                path = "/var/lib/grafana/dashboards/default"
+                path = "/var/lib/grafana/dashboards/gnet"
               }
             }
           ]
         }
       }
       dashboards = {
-        default = {
-          atlantis       = { gnetId = 23419, revision = 1, datasource = "Prometheus", }
-          cert_manager   = { gnetId = 11001, revision = 1, datasource = "Prometheus", }
-          cloudnative_pg = { gnetId = 20417, revision = 4, datasource = "Prometheus", }
-          loki           = { gnetId = 14055, revision = 5, datasource = "Loki", }
-          longhorn       = { gnetId = 13032, revision = 6, datasource = "Prometheus", }
-          node_exporter  = { gnetId = 1860, revision = 46, datasource = "Prometheus", }
-          traefik        = { gnetId = 17346, revision = 9, datasource = "Prometheus", }
-        }
-      }
-      sidecar = {
-        datasources = {
-          url = "http://thanos-query.${kubernetes_namespace_v1.this.metadata[0].name}.svc:9090"
+        gnet = {
+          atlantis     = { gnetId = 23419, revision = 1, datasource = "VM", }
+          cert_manager = { gnetId = 11001, revision = 1, datasource = "VM", }
+          loki         = { gnetId = 14055, revision = 5, datasource = "Loki", }
+          longhorn     = { gnetId = 13032, revision = 6, datasource = "VM", }
+          traefik      = { gnetId = 17346, revision = 9, datasource = "VM", }
         }
       }
       route = {
@@ -364,10 +403,158 @@ resource "helm_release" "this" {
               extensionRef = {
                 group = "traefik.io"
                 kind  = "Middleware"
-                name  = "${var.config.name}-basic-auth"
+                name  = "${local.release_name}-basic-auth"
               }
             }
           ] : []
+        }
+      }
+    }
+    kubeControllerManager = {
+      vmScrape = {
+        spec = {
+          endpoints = [
+            {
+              bearerTokenFile = "/var/run/secrets/kubernetes.io/serviceaccount/token"
+              port            = "http-metrics"
+              scheme          = "https"
+              tlsConfig = {
+                insecureSkipVerify = true
+              }
+            },
+          ]
+        }
+      }
+    }
+    kubeScheduler = {
+      vmScrape = {
+        spec = {
+          endpoints = [
+            {
+              bearerTokenFile = "/var/run/secrets/kubernetes.io/serviceaccount/token"
+              port            = "http-metrics"
+              scheme          = "https"
+              tlsConfig = {
+                insecureSkipVerify = true
+              }
+            },
+          ]
+        }
+      }
+    }
+    kubeApiServer = {
+      vmScrape = {
+        spec = {
+          endpoints = [
+            {
+              bearerTokenFile = "/var/run/secrets/kubernetes.io/serviceaccount/token"
+              port            = "https"
+              scheme          = "https"
+              tlsConfig = {
+                caFile     = "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
+                serverName = "kubernetes"
+              }
+              metricRelabelConfigs = [
+                {
+                  action        = "drop"
+                  regex         = "(etcd_request|apiserver_request_slo|apiserver_request_sli|apiserver_request)_duration_seconds_bucket;(0\\.15|0\\.2|0\\.3|0\\.35|0\\.4|0\\.45|0\\.6|0\\.7|0\\.8|0\\.9|1\\.25|1\\.5|1\\.75|2|3|3\\.5|4|4\\.5|6|7|8|9|15|20|40|45|50)(\\.0)?"
+                  source_labels = ["__name__", "le"]
+                },
+                {
+                  action        = "drop"
+                  regex         = "^(apiserver_watch|apiserver_storage_list|apiserver_request_body_size|apiserver_response_sizes|etcd_request|informer_processing_latency).*_bucket$"
+                  source_labels = ["__name__"]
+                },
+              ]
+            }
+          ]
+          jobLabel          = "component"
+          namespaceSelector = { matchNames = ["default"] }
+          selector          = { matchLabels = { component = "apiserver", provider = "kubernetes" } }
+        }
+      }
+    }
+    syncJob = {
+      resources = {
+        requests = {
+          cpu    = "10m"
+          memory = "64Mi"
+        }
+        limits = {
+          memory = "128Mi"
+        }
+      }
+    }
+    victoria-metrics-operator = {
+      crds = {
+        plain = true
+      }
+      operator = {
+        disable_prometheus_converter = false
+        enable_converter_ownership   = true
+      }
+      env = [
+        {
+          name  = "VM_CONFIG_RELOADER_REQUEST_CPU"
+          value = "10m"
+        },
+        {
+          name  = "VM_CONFIG_RELOADER_REQUEST_MEMORY"
+          value = "16Mi"
+        },
+        {
+          name  = "VM_CONFIG_RELOADER_LIMIT_MEMORY"
+          value = "32Mi"
+        },
+      ]
+      resources = {
+        requests = {
+          cpu    = "50m"
+          memory = "48Mi"
+        }
+        limits = {
+          memory = "128Mi"
+        }
+      }
+    }
+    vmagent = {
+      spec = {
+        inlineRelabelConfig = [
+          {
+            action        = "drop"
+            regex         = "kubernetes_feature_enabled|node_nfs_.*|grafana_http_response_size_bytes_bucket"
+            source_labels = ["__name__"]
+          },
+          {
+            action        = "drop"
+            regex         = "apiserver_(storage_list_.*|watch_events_.*|watch_list_.*|flowcontrol_(request_execution|priority_level_request_utilization|work_estimated_seats|request_wait_duration)_.*|admission_controller_admission_duration_seconds_bucket|longrunning_requests|storage_(size|objects|events_received).*|cache_list_.*)|apiextensions_openapi_.*|etcd_request(s_total|_duration_seconds_(sum|count))"
+            source_labels = ["__name__"]
+          },
+          {
+            action        = "drop"
+            regex         = "prober_probe_duration_seconds_bucket|container_(blkio_device_usage_total|memory_failures_total|memory_events_.*|memory_failcnt|creation_time_seconds|health_state|last_seen|tasks_state|threads(_max)?|ulimits_soft|file_descriptors|sockets|processes|start_time_seconds|spec_.*)"
+            source_labels = ["__name__"]
+          },
+          {
+            action        = "drop"
+            regex         = "longhorn_(rest_client_.*|workqueue_.*)_bucket|scheduler_(plugin_execution|event_handling|framework_extension_point)_duration_seconds_bucket|informer_processing_latency_seconds_bucket"
+            source_labels = ["__name__"]
+          },
+          {
+            action = "drop"
+            if     = "{__name__=~\"workqueue_(work|queue)_duration_seconds_bucket\", job!=\"kube-controller-manager\"}"
+          },
+        ]
+      }
+    }
+    vmsingle = {
+      spec = {
+        storageMetadata = {
+          labels = {
+            "recurring-job.longhorn.io/source"                 = "enabled"
+            "recurring-job-group.longhorn.io/no-recurring-job" = "enabled"
+            "recurring-job-group.longhorn.io/trim"             = "enabled"
+          }
         }
       }
     }

@@ -530,16 +530,11 @@ locals {
       kube_prometheus_stack = {
         enabled = true
         config = {
-          gotify_enabled            = true
-          hostname                  = "dash"
-          prometheus_node           = "w2"
-          prometheus_retention      = "24h"
-          prometheus_retention_size = "2GB"
-          prometheus_storage_size   = "4Gi"
-          storage_size              = "1Gi"
-          thanos_bucket             = "thanos"
-          thanos_endpoint           = "100.100.30.2:3900"
-          thanos_sidecar            = true
+          gotify_enabled        = true
+          hostname              = "dash"
+          storage_size          = "1Gi"
+          vmsingle_retention    = "7d"
+          vmsingle_storage_size = "5Gi"
         }
       }
       thanos = {
