@@ -46,7 +46,6 @@ graph TD
       descheduler["Descheduler"]
       dnsutils["DNS Utils"]
       falco["Falco"]
-      loki["Loki"]
       monitoring["VictoriaMetrics Stack"]
       mongo["MongoDB Operator"]
       pg["CloudNative-PG"]
@@ -126,7 +125,7 @@ graph TD
 
   class domain,cloudflare infra;
   class route,gateway,gwprovider,tailscale network;
-  class atlantis,cert,monitoring,dnsutils,reflector,pg,psmdb,kyverno,testing,tso,traefik,alloy,descheduler,loki,mongo,gotify,renovate,falco,trivy core;
+  class atlantis,cert,monitoring,dnsutils,reflector,pg,psmdb,kyverno,testing,tso,traefik,alloy,descheduler,mongo,gotify,renovate,falco,trivy core;
   class anki,hedgedoc,miniflux,nightscout,picoshare,radicale,redmine,umami,slimserve,sync,silverbullet app;
   class storage_s3,storage_longhorn storage;
   class m1a,w1a,m2a,w2a,m3a,w3a node;
@@ -211,7 +210,7 @@ All shared configuration lives under `locals` in `prod.values.hcl`. Sensitive va
 | Layer              | Content                                                                                                                                                                                                                                                                                                                                                                   |
 |:------------------:|:-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------:|
 | **Infrastructure** | Talos machine secrets, patch templates, Hetzner servers + firewall, Tailscale devices, Talos bootstrap, kubeconfig, Cloudflare DNS records                                                                                                                                                                                                                                |
-| **Manifests**      | Longhorn, S3 CSI (disabled), Reflector, CloudNativePG, MongoDB Community Operator, PSMDB Operator (disabled), victoria-metrics-k8s-stack, Loki, Grafana Alloy, cert-manager, Descheduler, Atlantis, Gotify, Kyverno and policies, Traefik, Tailscale Operator, DNS utils, Falco, Renovate, Trivy Operator, testing (disabled), plus apps (anki, hedgedoc (disabled), miniflux, nightscout, picoshare, radicale, redmine, silverbullet, slimserve, syncstorage-rs, umami) |
+| **Manifests**      | Longhorn, S3 CSI (disabled), Reflector, CloudNativePG, MongoDB Community Operator, PSMDB Operator (disabled), victoria-metrics-k8s-stack (incl. VictoriaLogs), Grafana Alloy, cert-manager, Descheduler, Atlantis, Gotify, Kyverno and policies, Traefik, Tailscale Operator, DNS utils, Falco, Renovate, Trivy Operator, testing (disabled), plus apps (anki, hedgedoc (disabled), miniflux, nightscout, picoshare, radicale, redmine, silverbullet, slimserve, syncstorage-rs, umami) |
 
 ---
 
@@ -256,7 +255,6 @@ graph TD
         MONGO["mongodb-community-operator"]
         KPSPRE["kube-prometheus-stack/pre"]
         KPS["kube-prometheus-stack"]
-        LOKI["loki"]
         ALLOY["alloy"]
         KYV["kyverno"]
         KYVP["kyverno/policies"]
@@ -286,7 +284,6 @@ graph TD
       end
       LH --> RF & CNPG & PSMDB & MONGO & KPS & TSO
       KPSPRE --> KPS & DESCHED & TRIVY & LH & KYV & RENO & CNPG & CM
-      LH & KPS --> LOKI
       KPS --> ALLOY & FALCO
       GOTIFY --> KPS
       CM --> KPS
@@ -322,7 +319,7 @@ graph TD
 
   class INPUTS inputTarget;
   class TP,HP,TSP,TAP,CP infraTarget;
-  class ATL,LH,LHJ,RF,RENO,CNPG,PSMDB,MONGO,KPSPRE,KPS,LOKI,ALLOY,KYV,KYVP,GOTIFY,DNS,TSO,CM,DESCHED,TF,TS,FALCO,TRIVY coreTarget;
+  class ATL,LH,LHJ,RF,RENO,CNPG,PSMDB,MONGO,KPSPRE,KPS,ALLOY,KYV,KYVP,GOTIFY,DNS,TSO,CM,DESCHED,TF,TS,FALCO,TRIVY coreTarget;
   class ANKI,HEDGE,MINI,NS,PICO,RAD,RED,SILVER,SLIM,SYNC,UMA appTarget;
   class HZ,TSn,CF,TPn,V,S internalTarget;
   class INFRA,MANIFESTS,CORE,APPS inputTarget;
@@ -377,9 +374,8 @@ graph TD
 │       │   ├── dnsutils/                     # Debug DNS utilities
 │       │   ├── falco/                        # Runtime security (modern eBPF) + Falcosidekick
 │       │   ├── gotify/                       # Push notification relay
-│       │   ├── kube-prometheus-stack/        # Monitoring: victoria-metrics-k8s-stack (+ `pre/` subunit)
+│       │   ├── kube-prometheus-stack/        # Monitoring: victoria-metrics-k8s-stack, VictoriaLogs (+ `pre/`)
 │       │   ├── kyverno/                      # Admission policies (+ `policies/` subunit)
-│       │   ├── loki/                         # Distributed log aggregation (S3-backed)
 │       │   ├── longhorn/                     # Distributed block storage (+ `jobs/` subunit)
 │       │   ├── mongodb-community-operator/   # MongoDB Community Operator
 │       │   ├── psmdb-operator/               # Percona MongoDB operator

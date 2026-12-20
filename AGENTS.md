@@ -21,7 +21,7 @@ secrets.hcl.example            # secrets template; update when a module gains a 
 Makefile                       # generate / plan / apply / destroy / encrypt / lint
 modules/common.hcl             # backend, state encryption, mock outputs, mock_infra
 modules/infra/                 # talos (pre/post, templates/*.tmpl), hetzner, tailscale, cloudflare
-modules/manifests/core/        # cluster services (loki, kube-prometheus-stack, falco, ...)
+modules/manifests/core/        # cluster services (descheduler, kube-prometheus-stack, falco, ...)
 modules/manifests/apps/        # end-user apps (+ template/ scaffold)
 packer/                        # Talos image build for Hetzner (own SOPS secret file)
 .terragrunt-stack/             # GENERATED units — gitignored, never edit by hand
@@ -66,7 +66,7 @@ Variables:
 
 - `ENV=prod|dev` — selects `<ENV>.values.hcl` / `<ENV>.secrets.hcl` (via `STACK_ENV`).
 - `TARGET=infra|apps` — narrows manifest targets to `core` / `apps`.
-- `TG_FILTER=<unit>` — run one module only, e.g. `make manifests-plan TG_FILTER=core/loki`.
+- `TG_FILTER=<unit>` — run one module only, e.g. `make manifests-plan TG_FILTER=core/descheduler`.
 - `SECRETS=/path/to/secrets.hcl` — override the secrets file.
 - **Mock mode**: if the values file lacks an `infra = {` block, the stack falls
   back to `modules/common.hcl` `mock_infra` for plan-only work. Apply/destroy
@@ -98,7 +98,7 @@ Manifests targets require a valid kubeconfig and a reachable API server.
 
 ## Adding a core module
 
-Follow an existing module (loki or descheduler are clean references):
+Follow an existing module (descheduler or trivy are clean references):
 
 1. Create `modules/manifests/core/<name>/` with `terragrunt.hcl`,
    `variables.tf`, `helm.tf`, `namespace.tf` (if the chart runs privileged),
@@ -111,7 +111,7 @@ Follow an existing module (loki or descheduler are clean references):
    `inputs = { enabled = try(values.enabled, false), config = ..., secrets = try(values.secrets, {}) }`.
    Both config styles exist: an explicit key list with `try()` defaults
    (descheduler, trivy) or `merge(try(values.config, {}), {...})` when keys are
-   generated from dependencies (loki, falco). With an explicit list, keys not
+   generated from dependencies (falco). With an explicit list, keys not
    listed are silently dropped.
 3. `variables.tf`: `enabled` + `config`/`secrets` objects; describe each key in
    the aligned header (`key         --- description`).
@@ -235,6 +235,19 @@ database needs `../../core/cnpg`.
   `-storage.minFreeDiskSpaceBytes` VMSingle switches to read-only mode and stops
   ingesting, so alerts go blind (same failure class as RCA 2026-10-06). VMSingle
   has no size-based retention; keep `vmsingle_retention` well within the PVC.
+- Logs run in the same chart: `vlsingle.enabled` deploys VLSingle
+  (`vlsingle-vm:9428`) with time **and** size retention
+  (`retentionMaxDiskSpaceUsageBytes`). Alloy pushes to
+  `/insert/loki/api/v1/push?_stream_fields=namespace,pod,container`; one stream
+  per pod/container, `app/job/instance` stay ordinary fields.
+- Log alerting uses chart `extraRules` groups with `type: vlogs`; the same
+  vmalert evaluates them through the chart's internal VMAuth
+  (`vmauth-vm-internal:8427` routes `/select/logsql/*` to VLSingle, everything
+  else to VMSingle). Grafana reads logs through the `VL` datasource
+  (uid `victorialogs`, plugin `victoriametrics-logs-datasource`). Known gap:
+  JSON log lines have no `_msg` field (message lives in `msg`/`message`), so
+  Grafana shows a placeholder unless `_msg_field` is added to the Alloy URL and
+  the LokiErrorLog fallback branch is tightened to non-JSON lines.
 
 ## Offline validation recipe
 
