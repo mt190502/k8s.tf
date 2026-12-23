@@ -39,7 +39,7 @@ locals {
   release_name = "victoria-metrics"
 
   # renovate: datasource=github-tags depName=VictoriaMetrics/VictoriaMetrics
-  vm_ref = "v1.158.0"
+  vm_ref = "v1.159.0"
 
   # renovate: datasource=github-tags depName=VictoriaMetrics/VictoriaLogs
   vl_ref = "v1.56.0"
@@ -62,7 +62,7 @@ resource "helm_release" "this" {
   name            = local.release_name
   repository      = "https://victoriametrics.github.io/helm-charts"
   chart           = "victoria-metrics-k8s-stack"
-  version         = "0.100.2"
+  version         = "0.101.0"
   namespace       = kubernetes_namespace_v1.this.metadata[0].name
   wait            = false
   skip_crds       = false
