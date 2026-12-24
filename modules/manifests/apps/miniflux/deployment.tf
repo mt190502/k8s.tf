@@ -43,7 +43,7 @@ resource "kubernetes_deployment_v1" "this" {
         }
         container {
           name  = var.config.name
-          image = "miniflux/miniflux:2.3.6"
+          image = "miniflux/miniflux:2.3.7"
           port {
             container_port = var.config.port
           }
