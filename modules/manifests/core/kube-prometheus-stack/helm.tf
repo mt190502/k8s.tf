@@ -256,7 +256,6 @@ resource "helm_release" "this" {
       sources = {
         etcd           = { enabled = false }
         vmcluster      = { enabled = false }
-        vlagent        = { enabled = false }
         victoriatraces = { enabled = false }
         vthealth       = { enabled = false }
         alertmanager = {
@@ -273,6 +272,9 @@ resource "helm_release" "this" {
         }
         node-exporter = {
           url = "https://raw.githubusercontent.com/prometheus-operator/kube-prometheus/${local.kube_prometheus_ref}/manifests/nodeExporter-prometheusRule.yaml"
+        }
+        vlagent = {
+          url = "https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/${local.vl_ref}/deployment/docker/rules/alerts-vlagent.yml"
         }
         vlhealth = {
           url = "https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/${local.vl_ref}/deployment/docker/rules/alerts-health.yml"
@@ -298,17 +300,31 @@ resource "helm_release" "this" {
       }
     }
     defaultDashboards = {
+      dashboards = {
+        k8s-resources-cluster             = { enabled = true }
+        k8s-resources-namespace           = { enabled = true }
+        k8s-resources-node                = { enabled = true }
+        k8s-resources-nodes-overview      = { enabled = true }
+        k8s-resources-pod                 = { enabled = true }
+        k8s-resources-workload            = { enabled = true }
+        k8s-resources-workloads-namespace = { enabled = true }
+        node-cluster-rsrc-use             = { enabled = true }
+        node-rsrc-use                     = { enabled = true }
+        nodes                             = { enabled = true }
+        persistentvolumesusage            = { enabled = true }
+      }
       sources = {
         etcd                          = { enabled = false }
         victoriatraces-cluster        = { enabled = false }
         victoriatraces-single-node    = { enabled = false }
         victorialogs-cluster          = { enabled = false }
-        victorialogs-vlagent          = { enabled = false }
         victoriametrics-cluster       = { enabled = false }
         victoriametrics-backupmanager = { enabled = false }
-        kubernetes-system-coredns     = { enabled = false }
         victorialogs-single-node = {
           url = "https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/${local.vl_ref}/dashboards/victorialogs.json"
+        }
+        victorialogs-vlagent = {
+          url = "https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/${local.vl_ref}/dashboards/vlagent.json"
         }
         victoriametrics-single-node = {
           url = "https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/${local.vm_ref}/dashboards/victoriametrics.json"
@@ -333,6 +349,9 @@ resource "helm_release" "this" {
         }
         kubernetes-views-nodes = {
           url = "https://raw.githubusercontent.com/dotdc/grafana-dashboards-kubernetes/${local.k8s_dashboards_ref}/dashboards/k8s-views-nodes.json"
+        }
+        kubernetes-system-coredns = {
+          url = "https://raw.githubusercontent.com/dotdc/grafana-dashboards-kubernetes/${local.k8s_dashboards_ref}/dashboards/k8s-system-coredns.json"
         }
         kubernetes-system-api-server = {
           url = "https://raw.githubusercontent.com/dotdc/grafana-dashboards-kubernetes/${local.k8s_dashboards_ref}/dashboards/k8s-system-api-server.json"
