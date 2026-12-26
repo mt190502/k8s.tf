@@ -58,7 +58,7 @@ resource "kubernetes_deployment_v1" "this" {
         }
         container {
           name  = var.config.name
-          image = "ghcr.io/xeome/slimserve:v1.2.0"
+          image = "ghcr.io/xeome/slimserve:v1.2.2"
           port {
             name           = "http"
             container_port = var.config.port
