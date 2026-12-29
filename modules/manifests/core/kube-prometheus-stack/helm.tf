@@ -42,7 +42,7 @@ locals {
   vm_ref = "v1.159.0"
 
   # renovate: datasource=github-tags depName=VictoriaMetrics/VictoriaLogs
-  vl_ref = "v1.56.0"
+  vl_ref = "v1.57.0"
 
   # renovate: datasource=github-tags depName=VictoriaMetrics/operator
   vm_operator_ref = "v0.76.0"
@@ -51,7 +51,7 @@ locals {
   kube_prometheus_ref = "v0.19.0"
 
   # renovate: datasource=github-tags depName=dotdc/grafana-dashboards-kubernetes
-  k8s_dashboards_ref = "v3.3.0"
+  k8s_dashboards_ref = "v3.4.0"
 
   # rfmoz/grafana-dashboards has no git tags, so the source is pinned to a commit
   # hash without a renovate comment (renovate cannot track untagged commits).
@@ -62,7 +62,7 @@ resource "helm_release" "this" {
   name            = local.release_name
   repository      = "https://victoriametrics.github.io/helm-charts"
   chart           = "victoria-metrics-k8s-stack"
-  version         = "0.101.0"
+  version         = "0.102.0"
   namespace       = kubernetes_namespace_v1.this.metadata[0].name
   wait            = false
   skip_crds       = false
