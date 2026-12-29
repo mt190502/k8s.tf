@@ -43,11 +43,7 @@ resource "kubernetes_deployment_v1" "this" {
     min_ready_seconds         = 300
     progress_deadline_seconds = 1200
     strategy {
-      type = "RollingUpdate"
-      rolling_update {
-        max_surge       = "1%"
-        max_unavailable = "0%"
-      }
+      type = "Recreate"
     }
     selector {
       match_labels = {
