@@ -39,6 +39,10 @@ resource "kubernetes_manifest" "persistent_volume_rollout" {
         {
           name       = "uses-persistent-volume-claim"
           expression = "object.spec.template.spec.?volumes.orValue([]).exists(v, has(v.persistentVolumeClaim))"
+        },
+        {
+          name       = "not-explicit-recreate"
+          expression = "object.spec.?strategy.?type.orValue('RollingUpdate') != 'Recreate'"
         }
       ]
       mutations = [
