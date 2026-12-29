@@ -83,6 +83,7 @@ resource "helm_release" "this" {
     { name = "alertmanager.spec.resources.requests.memory", value = "48Mi", },
     { name = "fullnameOverride", value = "vm", },
     { name = "global.cluster.dnsDomain", value = "cluster.local", },
+    { name = "grafana.deploymentStrategy.type", value = "Recreate", },
     { name = "grafana.downloadDashboards.resources.limits.memory", value = "32Mi", },
     { name = "grafana.downloadDashboards.resources.requests.cpu", value = "10m", },
     { name = "grafana.downloadDashboards.resources.requests.memory", value = "16Mi", },
